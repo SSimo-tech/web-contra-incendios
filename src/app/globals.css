@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-senal: #be1622;
+  --color-senal-oscuro: #8f0e18;
+  --color-salida: #00804a;
+  --color-tinta: #1d1416;
+  --color-plano: #f4f6f5;
+  --color-fuego: #f26a21;
+  --color-carbon: #17191b;
+  --font-sans: var(--font-overpass);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #17191b;
+  color: #fff;
+  font-family: var(--font-overpass), Arial, sans-serif;
+}
+
+/* Las rutas de evacuación se dibujan una vez, al cargar. */
+.ruta {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ruta {
+    animation: trazar 1.4s 0.3s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+}
+
+@keyframes trazar {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
