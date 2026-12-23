@@ -9,4 +9,15 @@ export const empresa = {
   // Con prefijo de país y solo números, por ejemplo "34" + tu móvil.
   // Vacío: WhatsApp se abre, pero pide elegir un contacto.
   whatsapp: "",
+
+  // Datos para el aviso legal y la política de privacidad.
+  // Vacío: en esas páginas sale marcado como pendiente.
+  titular: "", // Tu nombre y apellidos si eres autónomo, o la razón social.
+  nif: "",
+  domicilio: "", // Calle, número, código postal, ciudad y provincia.
+  email: "",
+
+  // Opcionales. Vacío: no se muestran.
+  registroMercantil: "", // Solo sociedades: registro, tomo, folio y hoja.
+  habilitacion: "", // Número de registro como empresa de protección contra incendios.
 };

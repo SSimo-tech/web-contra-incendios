@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { empresa } from "@/config/empresa";
 import { Marca } from "./cabecera";
 import { FormularioPresupuesto } from "./formulario-presupuesto";
@@ -42,6 +43,14 @@ export function Pie() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-8 sm:px-10">
         <Marca />
         <p>Instalación y mantenimiento de equipos contra incendios</p>
+        <nav aria-label="Información legal" className="flex flex-wrap gap-x-6">
+          <Link href="/aviso-legal" className="flex min-h-11 items-center underline underline-offset-4">
+            Aviso legal
+          </Link>
+          <Link href="/privacidad" className="flex min-h-11 items-center underline underline-offset-4">
+            Política de privacidad
+          </Link>
+        </nav>
         {empresa.telefono && (
           <a href={`tel:${empresa.telefono.replace(/\s/g, "")}`} className="font-bold underline underline-offset-4">
             {empresa.telefono}

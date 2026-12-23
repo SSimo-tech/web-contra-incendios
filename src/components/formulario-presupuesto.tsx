@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ComponentProps } from "react";
 import { empresa } from "@/config/empresa";
 
@@ -80,6 +81,13 @@ export function FormularioPresupuesto() {
       >
         Enviar por WhatsApp
       </button>
+      <p className="mt-4 text-[0.9375rem] leading-snug">
+        Usaremos tus datos solo para responderte y preparar tu presupuesto. Más información y tus derechos en la{" "}
+        <Link href="/privacidad" className="underline underline-offset-2 hover:text-senal-oscuro">
+          política de privacidad
+        </Link>
+        .
+      </p>
     </form>
   );
 }
