@@ -11,8 +11,8 @@ export function Hero3D() {
             Protección contra incendios para naves, locales y edificios
           </h1>
           <p className="mt-6 max-w-[34rem] text-pretty text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
-            Instalamos detección de incendios vía radio con Ajax y cableada con
-            Detnov: detectores, pulsadores, sirenas y centrales.
+            Instalamos sistemas de detección de incendios: centrales, detectores,
+            pulsadores y sirenas, también vía radio.
           </p>
           <div className="mt-8 flex flex-wrap gap-x-7 gap-y-3">
             <a

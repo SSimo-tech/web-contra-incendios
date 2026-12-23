@@ -23,13 +23,13 @@ const servicios = [
   },
   {
     imagen: central,
-    titulo: "Central vía radio Ajax",
+    titulo: "Central vía radio",
     texto: "Recibe la señal de todos los equipos, activa las sirenas y te avisa en el móvil.",
   },
   {
     imagen: centralCableada,
-    titulo: "Central cableada Detnov",
-    texto: "Reúne los equipos conectados por cable y muestra en pantalla qué zona ha dado la alarma.",
+    titulo: "Central de incendios",
+    texto: "Controla toda la instalación y muestra en pantalla qué zona ha dado la alarma.",
   },
 ];
 
@@ -38,7 +38,7 @@ export function Servicios() {
     <section id="servicios" className="bg-white text-carbon">
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-10 lg:py-24">
         <h2 className="max-w-[20ch] text-balance text-[clamp(2rem,3.6vw,3.1rem)] font-extrabold leading-[1.06] tracking-[-0.025em]">
-          Detección de incendios vía radio y cableada
+          Sistemas de detección de incendios
         </h2>
         <ul className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-6 lg:mt-14">
           {servicios.map(({ imagen, titulo, texto }) => (
