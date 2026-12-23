@@ -53,14 +53,14 @@ function Conjunto() {
   });
 
   return (
-    <group ref={ref}>
+    <group ref={ref} scale={0.94} position={[-0.06, 0, 0]}>
       <group position={[0.05, -1.75, 0.55]} rotation={[0, -0.22, 0]} scale={1.08}>
         <Extintor />
       </group>
       <Flotante posicion={[1.12, 0.25, -0.95]} giro={[0, -0.32, 0]} escala={0.92} fase={0}>
         <Manguera />
       </Flotante>
-      <Flotante posicion={[-1.4, 1.1, -0.3]} giro={[1.05, 0.25, 0.3]} escala={0.66} fase={2}>
+      <Flotante posicion={[-1.4, 1.1, -0.3]} giro={[0.8, 0.25, 0.3]} escala={0.66} fase={2}>
         <Detector />
       </Flotante>
       <Flotante posicion={[-1.38, -0.75, 0.1]} giro={[-0.08, 0.42, 0.1]} escala={0.58} fase={4}>
@@ -93,7 +93,7 @@ export default function Escena({ alListo }: { alListo: () => void }) {
   return (
     <div ref={caja} className="absolute inset-0">
       <Canvas
-        shadows
+        shadows="percentage"
         dpr={[1, 1.75]}
         frameloop={visible ? "always" : "never"}
         camera={{ position: [0, 0.35, 9.2], fov: 27 }}

@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { empresa } from "@/config/empresa";
 
 const campo =
-  "mt-1.5 block w-full border border-white/45 bg-white/10 px-3.5 py-2.5 text-base text-white hover:border-white/70 focus-visible:border-fuego focus-visible:outline-2 focus-visible:outline-fuego";
+  "mt-1.5 block w-full border border-carbon/50 bg-white px-3.5 py-2.5 text-base text-carbon hover:border-carbon focus-visible:border-senal focus-visible:outline-2 focus-visible:outline-senal";
 
 const tiposCliente = ["Empresa", "Autónomo", "Particular"];
 
@@ -34,12 +34,11 @@ const enviarPorWhatsApp: ComponentProps<"form">["onSubmit"] = (evento) => {
 export function FormularioPresupuesto() {
   return (
     <form
-      id="presupuesto"
       onSubmit={enviarPorWhatsApp}
-      className="scroll-mt-6 bg-black p-6 sm:p-8"
+      className="self-start bg-white p-6 text-carbon sm:p-10"
     >
-      <h2 className="text-balance text-3xl font-extrabold uppercase leading-[1.05] tracking-[-0.02em]">
-        Solicita tu presupuesto
+      <h2 className="text-balance text-2xl font-extrabold leading-tight tracking-[-0.015em]">
+        Cuéntanos qué necesitas
       </h2>
 
       <div className="mt-5 grid gap-4">
@@ -52,7 +51,7 @@ export function FormularioPresupuesto() {
           <input name="telefono" type="tel" autoComplete="tel" required className={campo} />
         </label>
         <label className="font-semibold">
-          ¿Qué necesitas? <span className="font-normal text-white/75">(opcional)</span>
+          Tu consulta <span className="font-normal text-carbon/70">(opcional)</span>
           <textarea name="consulta" rows={2} className={`${campo} resize-y`} />
         </label>
 
@@ -66,7 +65,7 @@ export function FormularioPresupuesto() {
                   name="tipo"
                   value={tipo}
                   defaultChecked={i === 0}
-                  className="size-5 accent-fuego focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuego"
+                  className="size-5 accent-senal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-senal"
                 />
                 <span className="pt-0.5">{tipo}</span>
               </label>
@@ -77,7 +76,7 @@ export function FormularioPresupuesto() {
 
       <button
         type="submit"
-        className="mt-4 min-h-13 w-full cursor-pointer bg-fuego px-6 pt-0.5 text-lg font-extrabold text-carbon transition-colors hover:bg-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
+        className="mt-4 min-h-13 w-full cursor-pointer bg-senal px-6 pt-0.5 text-lg font-extrabold text-white transition-colors hover:bg-senal-oscuro focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-carbon"
       >
         Enviar por WhatsApp
       </button>

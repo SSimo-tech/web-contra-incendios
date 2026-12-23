@@ -98,8 +98,13 @@ function dibujarPulsador(c: CanvasRenderingContext2D) {
 }
 
 const perfilCuerpo = v2([
-  [0, 0], [0.5, 0], [0.55, 0.03], [0.565, 0.1], [0.565, 1.95], [0.555, 2.08],
-  [0.515, 2.2], [0.44, 2.3], [0.33, 2.375], [0.2, 2.42], [0.17, 2.46], [0.17, 2.55], [0, 2.55],
+  [0, 0], [0.5, 0], [0.55, 0.03], [0.565, 0.1], [0.565, 1.98],
+  // Hombro redondeado
+  ...Array.from({ length: 24 }, (_, i): [number, number] => {
+    const a = ((i + 1) / 24) * (Math.PI / 2);
+    return [0.17 + Math.cos(a) * 0.395, 1.98 + Math.sin(a) * 0.46];
+  }),
+  [0.17, 2.55], [0, 2.55],
 ]);
 
 /** Extintor de polvo. La base está en y = 0 y mide unos 3,2 de alto. */
