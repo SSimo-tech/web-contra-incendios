@@ -1,12 +1,12 @@
 // Genera la web y la sube a la rama gh-pages, que es la que muestra GitHub Pages.
 // Uso: npm run publicar   (con --solo-generar no sube nada)
-import { execFileSync, execSync } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { generar } from "./generar.mjs";
 
-execSync("npx next build", { stdio: "inherit", env: { ...process.env, GITHUB_PAGES: "1" } });
-writeFileSync("out/.nojekyll", "");
+generar("pages");
 
 if (!process.argv.includes("--solo-generar")) {
   // Índice aparte, para no tocar los cambios del proyecto ni el autoguardado.

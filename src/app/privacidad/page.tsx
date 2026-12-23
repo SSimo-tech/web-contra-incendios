@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   description: "Qué datos personales tratamos, para qué y cuáles son tus derechos.",
 };
 
+// Cada copia publicada nombra al proveedor que la aloja.
+const alojamiento =
+  process.env.DESTINO === "netlify"
+    ? { nombre: "Netlify", politica: "https://www.netlify.com/privacy/" }
+    : {
+        nombre: "GitHub",
+        politica: "https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement",
+      };
+
 export default function Privacidad() {
   return (
     <PaginaLegal titulo="Política de privacidad">
@@ -63,9 +72,9 @@ export default function Privacidad() {
           .
         </li>
         <li>
-          GitHub, que aloja esta web y puede registrar la dirección IP de quien la visita por seguridad, según su{" "}
+          {alojamiento.nombre}, que aloja esta web y puede registrar la dirección IP de quien la visita por seguridad, según su{" "}
           <a
-            href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement"
+            href={alojamiento.politica}
             target="_blank"
             rel="noopener"
           >
@@ -76,7 +85,7 @@ export default function Privacidad() {
         <li>Proveedores que nos ayudan en la gestión, como la asesoría, y administraciones públicas si la ley obliga.</li>
       </ul>
       <p>
-        WhatsApp y GitHub pueden tratar datos fuera del Espacio Económico Europeo, por ejemplo en Estados Unidos. En sus
+        WhatsApp y {alojamiento.nombre} pueden tratar datos fuera del Espacio Económico Europeo, por ejemplo en Estados Unidos. En sus
         políticas explican las garantías que aplican, como las decisiones de adecuación o las cláusulas contractuales
         tipo de la Comisión Europea.
       </p>

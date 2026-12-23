@@ -1,15 +1,16 @@
 import type { NextConfig } from "next";
 
-// "npm run publicar" activa este modo: genera una web estática para GitHub Pages.
-const paraPages = process.env.GITHUB_PAGES === "1";
+// Los comandos de publicar indican el destino ("pages" o "netlify") y generan una web estática.
+const destino = process.env.DESTINO;
 
 const nextConfig: NextConfig = {
   // La exportación estática todavía no admite estas dos opciones.
-  cacheComponents: !paraPages,
-  partialPrefetching: !paraPages,
-  ...(paraPages && {
+  cacheComponents: !destino,
+  partialPrefetching: !destino,
+  ...(destino && {
     output: "export",
-    basePath: "/web-contra-incendios",
+    // GitHub Pages sirve la web en una subcarpeta; Netlify, en la raíz.
+    basePath: destino === "pages" ? "/web-contra-incendios" : "",
     images: { unoptimized: true },
   }),
   turbopack: {
