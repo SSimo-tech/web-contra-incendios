@@ -4,7 +4,7 @@ import { ContactShadows } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group } from "three";
-import { Central, Detector, Pulsador, Sirena } from "./equipos";
+import { Central, CentralCableada, Detector, Pulsador, Sirena } from "./equipos";
 import { Estudio } from "./estudio";
 
 type Vector = [number, number, number];
@@ -54,16 +54,19 @@ function Conjunto() {
 
   return (
     <group ref={ref} scale={0.94} position={[-0.06, 0, 0]}>
-      <group position={[0.62, -0.8, 0.5]} rotation={[-0.1, -0.36, 0]} scale={0.84}>
+      <Flotante posicion={[0.14, 0.08, -0.8]} giro={[0, -0.2, 0]} escala={1.12} fase={1}>
+        <CentralCableada />
+      </Flotante>
+      <group position={[1.02, -1.08, 0.55]} rotation={[-0.1, -0.36, 0]} scale={0.6}>
         <Central />
       </group>
-      <Flotante posicion={[1.12, 1.18, -0.5]} giro={[0, -0.42, -0.1]} escala={0.76} fase={0}>
+      <Flotante posicion={[1.42, 1.5, 0.2]} giro={[0, -0.42, -0.1]} escala={0.56} fase={0}>
         <Sirena />
       </Flotante>
-      <Flotante posicion={[-0.88, 0.98, 0]} giro={[0.8, 0, 0.24]} escala={0.86} fase={2}>
+      <Flotante posicion={[-1.36, 1.5, 0.1]} giro={[0.8, 0, 0.24]} escala={0.6} fase={2}>
         <Detector />
       </Flotante>
-      <Flotante posicion={[-1.2, -0.92, 0.4]} giro={[-0.04, 0.36, 0.08]} escala={0.68} fase={4}>
+      <Flotante posicion={[-1.1, -1.05, 0.6]} giro={[-0.04, 0.36, 0.08]} escala={0.56} fase={4}>
         <Pulsador />
       </Flotante>
       <ContactShadows position={[0, -1.76, 0]} scale={7} blur={2.2} opacity={0.65} far={2.5} color="#3a0408" />

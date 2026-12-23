@@ -11,7 +11,7 @@ const overpass = Overpass({
 export const metadata: Metadata = {
   title: `Protección contra incendios para negocios | ${empresa.nombre}`,
   description:
-    "Detección de incendios vía radio Ajax: detectores, pulsadores, sirenas y central. También extintores y mangueras. Pide presupuesto por WhatsApp.",
+    "Detección de incendios vía radio con Ajax y cableada con Detnov: detectores, pulsadores, sirenas y centrales. También extintores y mangueras. Pide presupuesto por WhatsApp.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

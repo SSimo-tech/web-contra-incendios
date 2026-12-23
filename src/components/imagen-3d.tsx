@@ -38,7 +38,7 @@ export function Imagen3D() {
     <div className="relative aspect-square w-full mask-x-from-94%">
       <Image
         src={conjunto}
-        alt="Central, sirena, detector de humo y pulsador de alarma vía radio en 3D"
+        alt="Central cableada, central vía radio, sirena, detector de humo y pulsador de alarma en 3D"
         fill
         preload
         sizes="(min-width: 1024px) 50vw, 100vw"
