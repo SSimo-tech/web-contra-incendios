@@ -11,8 +11,8 @@ export function Hero3D() {
             Protección contra incendios para naves, locales y edificios
           </h1>
           <p className="mt-6 max-w-[34rem] text-pretty text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
-            Instalamos y mantenemos extintores, mangueras, detectores y alarmas
-            para empresas, comercios y comunidades.
+            Instalamos sistemas de detección vía radio Ajax: detectores,
+            pulsadores, sirenas y central, comunicados sin cables entre ellos.
           </p>
           <div className="mt-8 flex flex-wrap gap-x-7 gap-y-3">
             <a

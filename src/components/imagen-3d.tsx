@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import conjunto from "@/imagenes/conjunto.webp";
 import { Component, useState, useSyncExternalStore, type ReactNode } from "react";
 
 const Escena = dynamic(() => import("./3d/escena"), { ssr: false });
@@ -36,8 +37,8 @@ export function Imagen3D() {
   return (
     <div className="relative aspect-square w-full mask-x-from-94%">
       <Image
-        src="/equipos/conjunto.webp"
-        alt="Extintor, manguera, detector de humo y pulsador de alarma en 3D"
+        src={conjunto}
+        alt="Central, sirena, detector de humo y pulsador de alarma vía radio en 3D"
         fill
         preload
         sizes="(min-width: 1024px) 50vw, 100vw"
