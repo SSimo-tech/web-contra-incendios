@@ -334,7 +334,7 @@ export function Portada() {
             </div>
           </div>
           <Salvada className={`relative overflow-hidden bg-white ${panel} quema:justify-start! quema:pb-0! quema:lg:pt-[12vh]!`}>
-            <div aria-hidden="true" className="absolute inset-0 hidden bg-linear-to-b from-white from-46% to-white/0 to-58% quema:block [@media(max-height:719px)]:from-58% [@media(max-height:719px)]:to-68%" data-velo />
+            <div aria-hidden="true" className="absolute inset-0 hidden will-change-transform bg-linear-to-b from-white from-46% to-white/0 to-58% quema:block [@media(max-height:719px)]:from-58% [@media(max-height:719px)]:to-68%" data-velo />
             <div className="relative flex flex-col gap-7 sm:gap-[5.5vh]">
               <Cabecera titulo="Con protección, ganas tiempo" hora="03:00" nota="Salta el aviso" />
               <Lista datos={con} />

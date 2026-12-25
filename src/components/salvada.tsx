@@ -155,7 +155,7 @@ export function Salvada({ className, children }: { className: string; children: 
           .fromTo("[data-titulo]", { x: 0 }, { x: () => -innerWidth * 1.15, duration: 0.62, ease: "power1.in" }, 0)
           .fromTo("[data-reloj]", { x: 0 }, { x: () => -innerWidth * 1.3, duration: 0.6, ease: "power1.in" }, 0.05)
           .fromTo(filas, { x: 0 }, { x: () => -innerWidth * 1.25, duration: 0.5, stagger: 0.035, ease: "power1.in" }, 0.02)
-          // El velo se retira hacia arriba: fundirlo daba un tirón en el móvil.
+          // El velo se retira hacia arriba. Su capa ya está creada (will-change): hacerla aquí daba un tirón en el móvil.
           .fromTo("[data-velo]", { yPercent: 0 }, { yPercent: -75, duration: 0.3, ease: "power1.inOut" }, 0.28)
           .fromTo("[data-oir]", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1 }, 0);
         abrirPaso(null);
