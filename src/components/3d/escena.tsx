@@ -265,21 +265,53 @@ function ConRaton({ children }: { children: ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-function Aviso({ alListo }: { alListo: () => void }) {
+/**
+ * Prepara los equipos mientras el lienzo aún no se ve: compila en segundo plano y luego dibuja
+ * un material por fotograma. Todo de golpe daría un tirón al bajar por la página.
+ */
+function Preparar({ alListo }: { alListo: () => void }) {
   const cuadros = useRef(0);
-  // Dibuja una vez todos los equipos, también los ocultos, mientras el lienzo aún no se ve.
-  // Así la tarjeta gráfica los tiene preparados y no hay un tirón al llegar a ellos.
+  const cola = useRef<THREE.Object3D[] | null>(null);
+  const fin = useRef(false);
   useFrame(({ gl, scene, camera }) => {
-    if (++cuadros.current !== 3) return;
-    const cambiados: [THREE.Object3D, boolean, boolean][] = [];
-    scene.traverse((o) => {
-      cambiados.push([o, o.visible, o.frustumCulled]);
+    const grupo = scene.getObjectByName("equipos");
+    if (fin.current || !grupo) return;
+    // Los primeros fotogramas crean los reflejos del estudio, de los que dependen los materiales.
+    if (++cuadros.current === 4) {
+      const vistos = new Set<unknown>();
+      const pendientes: THREE.Object3D[] = [];
+      grupo.traverse((o) => {
+        const { material } = o as THREE.Mesh;
+        if (!material || vistos.has(material)) return;
+        vistos.add(material);
+        pendientes.push(o);
+      });
+      const seguir = () => {
+        cola.current = pendientes;
+      };
+      gl.compileAsync(scene, camera).then(seguir, seguir);
+    }
+    if (!cola.current) return;
+    const turno = cola.current.shift();
+    if (!turno) {
+      fin.current = true;
+      grupo.visible = true;
+      alListo();
+      return;
+    }
+    const antes: [THREE.Object3D, boolean, boolean, number][] = [];
+    grupo.traverse((o) => {
+      antes.push([o, o.visible, o.frustumCulled, o.layers.mask]);
       o.visible = true;
-      o.frustumCulled = false;
+      if (o === turno) o.frustumCulled = false;
+      else o.layers.set(31);
     });
     gl.render(scene, camera);
-    for (const [o, visible, frustumCulled] of cambiados) Object.assign(o, { visible, frustumCulled });
-    alListo();
+    for (const [o, visible, recorta, capas] of antes) {
+      o.visible = visible;
+      o.frustumCulled = recorta;
+      o.layers.mask = capas;
+    }
   });
   return null;
 }
@@ -308,6 +340,7 @@ export default function Escena({ alListo }: { alListo: () => void }) {
       >
         <Seguimiento />
         <Estudio />
+        <group name="equipos" visible={false}>
         <ConRaton>
           <ActoDetector />
           <ActoPulsador />
@@ -315,7 +348,8 @@ export default function Escena({ alListo }: { alListo: () => void }) {
           <ActoSirena />
           <ActoAviso />
         </ConRaton>
-        <Aviso
+        </group>
+        <Preparar
           alListo={() => {
             setPreparada(true);
             alListo();
