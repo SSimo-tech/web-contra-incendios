@@ -3,7 +3,7 @@
 import { Environment, Lightformer } from "@react-three/drei";
 
 /** Luces de estudio: paneles blancos que se reflejan en la pintura y el metal. */
-export function Estudio() {
+export function Estudio({ sombra = 4 }: { sombra?: number }) {
   return (
     <>
       <ambientLight intensity={0.35} />
@@ -12,10 +12,10 @@ export function Estudio() {
         intensity={2.2}
         castShadow
         shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-4}
-        shadow-camera-right={4}
-        shadow-camera-top={4}
-        shadow-camera-bottom={-4}
+        shadow-camera-left={-sombra}
+        shadow-camera-right={sombra}
+        shadow-camera-top={sombra}
+        shadow-camera-bottom={-sombra}
         shadow-bias={-0.0005}
         shadow-normalBias={0.03}
       />

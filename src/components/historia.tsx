@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import dynamic from "next/dynamic";
 import Image, { type StaticImageData } from "next/image";
-import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import centralCableada from "@/imagenes/central-cableada.webp";
 import central from "@/imagenes/central.webp";
 import conjunto from "@/imagenes/conjunto.webp";
@@ -13,6 +13,7 @@ import detector from "@/imagenes/detector.webp";
 import pulsador from "@/imagenes/pulsador.webp";
 import sirena from "@/imagenes/sirena.webp";
 import { guion, LARGO, momento, tramo } from "./guion";
+import { SinFallo } from "./sin-fallo";
 import { actualizarTono } from "./tono";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -47,20 +48,6 @@ const pasos: { imagen: StaticImageData; titulo: string; texto: string }[] = [
   },
 ];
 
-// Si el navegador no puede con el 3D, se quedan las imágenes fijas.
-class SinFallo extends Component<{ children: ReactNode; alFallar: () => void }, { fallo: boolean }> {
-  state = { fallo: false };
-  static getDerivedStateFromError() {
-    return { fallo: true };
-  }
-  componentDidCatch() {
-    this.props.alFallar();
-  }
-  render() {
-    return this.state.fallo ? null : this.props.children;
-  }
-}
-
 const consulta = "(prefers-reduced-motion: reduce)";
 const suscribir = (avisar: () => void) => {
   const media = matchMedia(consulta);
@@ -87,9 +74,13 @@ export function Historia() {
         const caja = seccion.current!;
         const rotuloSirena = caja.querySelector<HTMLElement>("li:nth-child(4) h3")!;
 
+        // Antesala: mientras se cruza la puerta desde la sección anterior, la historia espera en su primera pantalla.
+        const antesala = caja.querySelector<HTMLElement>("[data-antesala]")!;
+        const espera = () => antesala.offsetHeight - (antesala.firstElementChild as HTMLElement).offsetHeight;
+
         const mover = () => {
           const pantalla = caja.querySelector("li")!.offsetHeight / LARGO;
-          const s = -caja.getBoundingClientRect().top / pantalla;
+          const s = Math.max(0, (-caja.getBoundingClientRect().top - espera()) / pantalla);
           momento.s = s;
           // El rojo sale de la central y vuelve a ella cuando pasa la alarma.
           const rojo = tramo(...guion.sube, s) - tramo(...guion.baja, s);
@@ -108,7 +99,13 @@ export function Historia() {
           scale: 1.12,
           transformOrigin: "0% 50%",
           ease: "power1.out",
-          scrollTrigger: { trigger: caja, start: "top 65%", end: "top top", scrub: 0.4 },
+          scrollTrigger: {
+            trigger: caja,
+            start: () => (espera() > 0 ? `top+=${espera() * 0.5} top` : "top 65%"),
+            end: () => `top+=${espera()} top`,
+            invalidateOnRefresh: true,
+            scrub: 0.4,
+          },
         });
 
         // Cada texto se apaga antes de pasar por debajo de la cabecera.
@@ -137,11 +134,11 @@ export function Historia() {
       id="historia"
       data-tono="calma"
       aria-labelledby="titular"
-      className="relative grid overflow-x-clip bg-carbon text-white *:col-start-1 *:row-start-1"
+      className="relative grid overflow-x-clip bg-carbon text-white *:col-start-1 *:row-start-1 quema:pointer-events-none quema:-mt-[260lvh] quema:bg-transparent"
     >
       {/* Fondo que se inunda de rojo */}
       <div aria-hidden="true" className="hidden historia:block">
-        <div className="sticky top-0 h-lvh bg-[radial-gradient(circle_at_50%_32%,#454b50,transparent_62%)] lg:bg-[radial-gradient(circle_at_71%_46%,#4a5156,transparent_46%)]">
+        <div data-paso className="sticky top-0 h-lvh bg-carbon bg-[radial-gradient(circle_at_50%_32%,#454b50,transparent_62%)] lg:bg-[radial-gradient(circle_at_71%_46%,#4a5156,transparent_46%)]">
         <div
           ref={alarma}
           className="h-full bg-senal [--radio:0%] [clip-path:circle(var(--radio)_at_50%_32%)] lg:[clip-path:circle(var(--radio)_at_71%_48%)]"
@@ -150,9 +147,11 @@ export function Historia() {
       </div>
 
       <div className="relative min-w-0">
-        <div data-acto className="px-5 sm:px-10 lg:min-h-[46vw] historia:h-svh lg:historia:min-h-0">
+        <div data-acto data-antesala className="lg:min-h-[46vw] historia:h-svh lg:historia:min-h-0 quema:h-[calc(160lvh+100svh)]!">
+          <div data-paso className="px-5 sm:px-10 historia:h-full quema:sticky quema:top-0 quema:h-svh!">
           <div
             data-texto
+            data-dentro
             className="flex flex-col gap-8 pt-24 pb-10 historia:h-full historia:justify-end lg:historia:justify-center lg:historia:pb-0"
           >
             <h2 id="titular" className="rotulo max-w-[7em] text-[clamp(3rem,min(7vw,20vh),9.5rem)]">
@@ -167,6 +166,7 @@ export function Historia() {
               sizes="(min-width: 1024px) 40vw, 90vw"
               className={`mx-auto aspect-square w-full max-w-md lg:absolute lg:top-24 lg:right-10 lg:max-w-[40vw] ${imagen} max-lg:historia:hidden`}
             />
+          </div>
           </div>
         </div>
 
@@ -193,12 +193,14 @@ export function Historia() {
 
       {/* Equipos en 3D, por delante del texto */}
       <div aria-hidden="true" className="pointer-events-none hidden historia:block">
-        <div className={`sticky top-0 h-lvh transition-opacity duration-500 ${listo && !sin3D ? "" : "opacity-0"}`}>
+        <div data-paso className="sticky top-0 h-lvh overflow-hidden">
+        <div data-dentro className={`h-full transition-opacity duration-500 ${listo && !sin3D ? "" : "opacity-0"}`}>
           {!quieto && !sin3D && (
             <SinFallo alFallar={() => setFallo(true)}>
               <Escena alListo={() => setListo(true)} />
             </SinFallo>
           )}
+        </div>
         </div>
       </div>
     </section>

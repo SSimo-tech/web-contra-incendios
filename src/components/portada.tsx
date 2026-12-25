@@ -8,6 +8,8 @@ import { crearBorde, perfil, PUNTOS, recorte } from "./fuego-borde";
 import { crearHoguera } from "./hoguera";
 import { encenderEmpresa } from "./incendio";
 import { PulsadorGrande } from "./pulsador-cta";
+import { Salvada } from "./salvada";
+import { paso } from "./salvado";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -28,24 +30,13 @@ const con = [
   ["Tienes los equipos al día", "Instalados, revisados y listos para cuando hagan falta."],
 ];
 
-function Lista({ datos, enFila = false }: { datos: string[][]; enFila?: boolean }) {
+function Lista({ datos }: { datos: string[][] }) {
   return (
-    <ul
-      className={
-        enFila
-          ? "grid gap-x-10 gap-y-5 *:quema:max-sm:col-start-1 *:quema:max-sm:row-start-1 sm:grid-cols-2 sm:gap-y-7 lg:grid-cols-4"
-          : "grid gap-x-14 gap-y-4 sm:grid-cols-2 sm:gap-y-9"
-      }
-    >
+    <ul className="grid gap-x-10 gap-y-5 *:quema:max-sm:col-start-1 *:quema:max-sm:row-start-1 sm:grid-cols-2 sm:gap-y-7 lg:grid-cols-4">
       {datos.map(([titulo, texto]) => (
-        // Los últimos dejan sitio a los botones flotantes en el móvil.
-        <li key={titulo} className={enFila ? "" : "max-sm:nth-[n+3]:pr-14"}>
-          <h3
-            className={`text-balance font-bold leading-[1.08] tracking-tight ${enFila ? "text-[1.75rem] lg:text-[clamp(1.7rem,2.35vw,2.6rem)]" : "text-xl sm:text-[2.1rem]"}`}
-          >
-            {titulo}
-          </h3>
-          <p className={`mt-1 max-w-[29rem] text-pretty leading-snug sm:mt-2 ${enFila ? "text-xl" : "sm:text-xl"}`}>{texto}</p>
+        <li key={titulo}>
+          <h3 className="text-balance text-[1.75rem] font-bold leading-[1.08] tracking-tight lg:text-[clamp(1.7rem,2.35vw,2.6rem)]">{titulo}</h3>
+          <p className="mt-1 max-w-[29rem] text-pretty text-xl leading-snug sm:mt-2">{texto}</p>
         </li>
       ))}
     </ul>
@@ -64,16 +55,17 @@ function Cabecera({ titulo, hora, nota, reloj }: {
 }) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-      <h2 className={rotulo}>{titulo}</h2>
-      <p className="flex items-end gap-3 text-lg font-semibold leading-tight lg:flex-col lg:gap-3 lg:text-2xl">
+      <h2 data-titulo className={rotulo}>{titulo}</h2>
+      <p data-reloj className="flex items-end gap-3 text-lg font-semibold leading-tight lg:flex-col lg:gap-3 lg:text-2xl">
         <span
           ref={reloj}
+          data-hora
           aria-hidden="true"
           className="text-[min(23.5vw,15vh)] font-extrabold leading-[0.74] tracking-[-0.05em] tabular-nums [font-stretch:100%] lg:text-[min(13.2vw,28vh)]"
         >
           {hora}
         </span>
-        <span className="max-w-[9em] lg:max-w-none">{nota}</span>
+        <span data-nota className="max-w-[9em] lg:max-w-none">{nota}</span>
       </p>
     </div>
   );
@@ -252,12 +244,15 @@ export function Portada() {
           // Solo se dibuja mientras hay fuego o falta por llegar.
           cuadro = (arde || p !== destino) && enPantalla ? requestAnimationFrame(pintar) : 0;
         };
-        const avisar = ({ progress, isActive }: ScrollTrigger) => {
+        const avisar = ({ progress, isActive, start, end }: ScrollTrigger) => {
           enPantalla = isActive;
-          destino = Math.min(1, Math.max(0, (progress - 0.55) / 0.23));
-          quema.current!.dataset.tono = destino > 0.8 ? "blanco" : "negro";
+          // Pantallas recorridas desde que la escena queda fija.
+          const v = (progress * (end - start)) / innerHeight - 1;
+          destino = Math.min(1, Math.max(0, (v - 2.4) / 1.4));
+          // Al final ya se ha cruzado la puerta y se está en la historia.
+          quema.current!.dataset.tono = paso.q > 0.8 ? "calma" : destino > 0.8 ? "blanco" : "negro";
           // La noche pasa: de las 03:00 a las 08:00, y cada hora se pierde algo más.
-          const noche = Math.min(1, Math.max(0, (progress - 0.15) / 0.33));
+          const noche = Math.min(1, Math.max(0, v / 2));
           incendio.current?.poner(noche);
           const minutos = Math.round(180 + noche * 300);
           reloj.current!.textContent = `0${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, "0")}`;
@@ -328,20 +323,23 @@ export function Portada() {
         </div>
       </section>
 
-      <section ref={quema} data-tono="negro" aria-label="Con y sin protección" className="quema:h-[520svh]">
+      <section ref={quema} data-tono="negro" aria-label="Con y sin protección" className="isolate quema:h-[1050svh]">
         <div className="overflow-hidden quema:sticky quema:top-0 quema:h-svh">
           <div ref={papel} className={`relative bg-carbon text-white quema:z-1 ${panel} justify-start! pb-[46svh]! lg:pt-[12vh]! quema:pb-0!`}>
             <canvas ref={nave} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-svh w-full" />
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-carbon/85 from-42% to-transparent to-68%" />
             <div className="relative flex flex-col gap-7 [text-shadow:0_1px_18px_rgb(10_8_8/0.8)] sm:gap-[5.5vh]">
               <Cabecera titulo="Sin protección, llegas tarde" hora="08:00" nota="El fuego empezó a las 03:00" reloj={reloj} />
-              <Lista datos={sin} enFila />
+              <Lista datos={sin} />
             </div>
           </div>
-          <div className={`bg-white ${panel}`}>
-            <Cabecera titulo="Con protección, ganas tiempo" hora="03:00" nota="Salta el aviso" />
-            <Lista datos={con} />
-          </div>
+          <Salvada className={`relative overflow-hidden bg-white ${panel} quema:justify-start! quema:pb-0! quema:lg:pt-[12vh]!`}>
+            <div aria-hidden="true" className="absolute inset-0 hidden bg-linear-to-b from-white from-42% to-white/0 to-60% quema:block" data-velo />
+            <div className="relative flex flex-col gap-7 sm:gap-[5.5vh]">
+              <Cabecera titulo="Con protección, ganas tiempo" hora="03:00" nota="Salta el aviso" />
+              <Lista datos={con} />
+            </div>
+          </Salvada>
           <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none absolute inset-0 z-2 hidden size-full quema:block" />
         </div>
       </section>

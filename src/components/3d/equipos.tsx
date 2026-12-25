@@ -99,11 +99,11 @@ export function Sirena({ luz }: { luz?: RefLuz }) {
 }
 
 /** Onda de sonido con la misma forma que el marco de la sirena. */
-export function Onda() {
+export function Onda({ color = "#fff" }: { color?: string }) {
   const geometria = usePlaca(1.72, 0.03, 0.24, 0.01, 1.68);
   return (
     <mesh geometry={geometria}>
-      <meshBasicMaterial color="#fff" transparent depthWrite={false} />
+      <meshBasicMaterial color={color} transparent depthWrite={false} />
     </mesh>
   );
 }
