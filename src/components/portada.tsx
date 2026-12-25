@@ -3,7 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import { crearBorde, PUNTOS } from "./fuego-borde";
 import { crearHoguera } from "./hoguera";
 import { PulsadorGrande } from "./pulsador-cta";
@@ -51,13 +51,39 @@ const onda = (x: number) => {
 };
 
 const panel =
-  "flex flex-col justify-center gap-8 px-5 pt-24 pb-20 sm:gap-14 sm:px-10 quema:absolute quema:inset-0";
+  "flex flex-col justify-center gap-7 px-5 pt-20 pb-14 sm:gap-[7vh] sm:pt-24 sm:px-10 quema:absolute quema:inset-0";
 const rotulo = "rotulo max-w-[8.6em] text-[min(9.4vw,2.7rem)] lg:text-[clamp(2.9rem,min(6.6vw,11vh),7.5rem)]";
+
+function Cabecera({ titulo, hora, nota, reloj }: {
+  titulo: string;
+  hora: string;
+  nota: string;
+  reloj?: RefObject<HTMLSpanElement | null>;
+}) {
+  return (
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+      <h2 className={rotulo}>{titulo}</h2>
+      <p className="flex items-end gap-4 text-lg font-semibold leading-tight lg:flex-col lg:gap-3 lg:text-xl">
+        <span
+          ref={reloj}
+          aria-hidden="true"
+          className="text-[min(23vw,14vh)] font-extrabold leading-[0.74] tracking-[-0.05em] tabular-nums [font-stretch:100%] lg:text-[min(14vw,27vh)]"
+        >
+          {hora}
+        </span>
+        <span className="max-w-[9em] lg:max-w-none">{nota}</span>
+      </p>
+    </div>
+  );
+}
 
 /** Portada: el fuego ya está encendido al entrar. Al bajar, la página arde y descubre los beneficios. */
 export function Portada() {
   const caja = useRef<HTMLDivElement>(null);
+  const portada = useRef<HTMLElement>(null);
+  const avance = useRef(0);
   const quema = useRef<HTMLElement>(null);
+  const reloj = useRef<HTMLSpanElement>(null);
   const papel = useRef<HTMLDivElement>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
   const hoguera = useRef<HTMLCanvasElement>(null);
@@ -66,16 +92,43 @@ export function Portada() {
     () => {
       const mm = gsap.matchMedia();
 
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const colores = ["#5d5855", "#ff6a1a", "#ffd27a", "#ffffff"];
+      // En pantallas muy bajas la portada no se fija; solo prenden las palabras.
+      mm.add("(prefers-reduced-motion: no-preference) and (max-height: 559.98px)", () => {
         // Las palabras prenden una a una y se quedan encendidas.
         gsap
           .timeline({ scrollTrigger: { trigger: "[data-manifiesto]", start: "top 78%", end: "bottom 55%", scrub: 0.4 } })
-          .fromTo("[data-palabra]", { color: "#4a4644" }, {
-            keyframes: { color: ["#4a4644", "#ff6a1a", "#ffd27a", "#ffffff"] },
+          .fromTo("[data-palabra]", { color: colores[0] }, {
+            keyframes: { color: colores },
             ease: "none",
             duration: 4,
             stagger: 1,
           });
+      });
+
+      // Al bajar: la descarga apaga el fuego, el humo se traga el titular y de él sale el texto.
+      mm.add("(prefers-reduced-motion: no-preference) and (min-height: 560px)", () => {
+        const palabras = gsap.utils.toArray<HTMLElement>("[data-palabra]");
+        const paso = 0.4 / palabras.length;
+        gsap
+          .timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: portada.current,
+              start: "top top",
+              end: "bottom bottom",
+              scrub: 0.3,
+              onUpdate: ({ progress }) => (avance.current = progress),
+              onRefresh: ({ progress }) => (avance.current = progress),
+            },
+          })
+          .to("[data-titular]", { autoAlpha: 0, yPercent: -7, filter: "blur(14px)", duration: 0.17, ease: "power1.in" }, 0.2)
+          .fromTo("[data-manifiesto]", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 0.39)
+          .fromTo(palabras, { color: colores[0] }, { keyframes: { color: colores }, duration: paso * 4, stagger: paso }, 0.42)
+          .to({}, { duration: 0.01 }, 0.99);
+        return () => {
+          avance.current = 0;
+        };
       });
 
       mm.add({ quieto: "(prefers-reduced-motion: reduce)", vivo: "(prefers-reduced-motion: no-preference)" }, (contexto) => {
@@ -84,6 +137,8 @@ export function Portada() {
         if (!fuego) return;
         let tiempo = 20;
         let fuerza = 0;
+        let apaga = 0;
+        let chorro = 0;
         let cuadro = 0;
         let antes = 0;
         let lentos = 0;
@@ -93,7 +148,13 @@ export function Portada() {
         const avanzar = (dt: number) => {
           tiempo += dt;
           fuerza = Math.min(1, fuerza + dt / 1.2);
-          fuego.simular(dt, tiempo, fuerza, raton, soplo);
+          // La descarga sigue al scroll, pero nunca más deprisa de lo que se puede ver.
+          const meta = gsap.utils.clamp(0, 1, (avance.current - 0.03) / 0.32);
+          const salto = gsap.utils.clamp(-dt * 1.6, dt * 1.6, meta - apaga);
+          apaga += salto;
+          chorro += ((salto > 0.0002 ? 1 : 0) - chorro) * Math.min(1, dt * 9);
+          const humo = 1 - 0.94 * gsap.utils.clamp(0, 1, (avance.current - 0.33) / 0.14);
+          fuego.simular(dt, tiempo, { fuerza, raton, soplo, apaga, chorro, humo });
           soplo = [0, 0];
         };
         // Quien pide menos movimiento ve una foto fija del fuego.
@@ -157,6 +218,7 @@ export function Portada() {
       mm.add("(prefers-reduced-motion: no-preference) and (min-height: 560px)", () => {
         const hoja = papel.current!;
         const borde = crearBorde(lienzo.current!);
+        const perdidas = gsap.utils.toArray<HTMLElement>("li", hoja);
         const alturas = new Float32Array(PUNTOS);
         let destino = 0;
         let p = 0;
@@ -185,8 +247,16 @@ export function Portada() {
         };
         const avisar = ({ progress, isActive }: ScrollTrigger) => {
           enPantalla = isActive;
-          destino = Math.min(1, Math.max(0, (progress - 0.32) / 0.4));
-          quema.current!.dataset.tono = destino > 0.8 ? "blanco" : "calma";
+          destino = Math.min(1, Math.max(0, (progress - 0.48) / 0.26));
+          quema.current!.dataset.tono = destino > 0.8 ? "blanco" : "negro";
+          // La noche pasa: de las 03:00 a las 08:00, y cada hora se pierde algo más.
+          const noche = Math.min(1, Math.max(0, (progress - 0.14) / 0.3));
+          const minutos = Math.round(180 + noche * 300);
+          reloj.current!.textContent = `0${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, "0")}`;
+          reloj.current!.style.color = `color-mix(in srgb, #ff4a2e ${Math.round(noche * 100)}%, #fff)`;
+          perdidas.forEach((fila, i) => {
+            fila.style.opacity = String(0.16 + 0.84 * Math.min(1, Math.max(0, noche * 4.4 - i)));
+          });
           if (!isActive) p = destino;
           if (!cuadro) {
             antes = performance.now();
@@ -204,6 +274,9 @@ export function Portada() {
         return () => {
           cancelAnimationFrame(cuadro);
           hoja.style.clipPath = "";
+          reloj.current!.textContent = "08:00";
+          reloj.current!.style.color = "";
+          perdidas.forEach((fila) => (fila.style.opacity = ""));
         };
       });
     },
@@ -212,9 +285,14 @@ export function Portada() {
 
   return (
     <div ref={caja}>
-      <section id="inicio" data-tono="negro" className="bg-carbon text-white">
-        <div className="relative flex min-h-svh flex-col justify-start gap-7 overflow-hidden px-5 pt-28 pb-52 sm:px-10 lg:justify-center lg:gap-12 lg:pt-18 lg:pb-[24vh]">
+      <section ref={portada} id="inicio" data-tono="fuego" className="bg-carbon text-white quema:h-[380svh]">
+        <div className="relative overflow-hidden quema:sticky quema:top-0 quema:h-svh">
+        <div className="relative quema:absolute quema:inset-0">
           <canvas ref={hoguera} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+          <div
+            data-titular
+            className="relative flex min-h-svh flex-col justify-start gap-7 px-5 pt-28 pb-40 sm:px-10 lg:justify-center lg:gap-12 lg:pt-18 lg:pb-[20vh] quema:h-full quema:min-h-0 quema:max-lg:pb-0"
+          >
           <h1 className="rotulo relative max-w-[8.6em] text-[clamp(2.9rem,min(8.5vw,18vh),11.5rem)] lg:max-w-none">
             El fuego no espera a que abras
           </h1>
@@ -224,10 +302,11 @@ export function Portada() {
           </p>
           <PulsadorGrande />
           </div>
+          </div>
         </div>
         <p
           data-manifiesto
-          className="px-5 pt-12 pb-28 text-pretty text-[clamp(1.8rem,4.2vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.03em] sm:px-10 lg:pt-24 lg:pb-48 lg:pl-[20%]"
+          className="px-5 pt-12 pb-28 text-pretty text-[clamp(1.8rem,4.2vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.03em] sm:px-10 lg:pt-24 lg:pb-48 lg:pl-[20%] quema:pointer-events-none quema:absolute quema:inset-x-0 quema:top-1/2 quema:-translate-y-1/2 quema:py-0 quema:opacity-0"
         >
           {manifiesto.split(" ").map((palabra, i) => (
             <span key={i}>
@@ -235,16 +314,17 @@ export function Portada() {
             </span>
           ))}
         </p>
+        </div>
       </section>
 
-      <section ref={quema} data-tono="calma" aria-label="Con y sin protección" className="quema:h-[380svh]">
+      <section ref={quema} data-tono="negro" aria-label="Con y sin protección" className="quema:h-[460svh]">
         <div className="overflow-hidden quema:sticky quema:top-0 quema:h-svh">
-          <div ref={papel} className={`bg-chapa quema:z-1 ${panel}`}>
-            <h2 className={rotulo}>Sin protección, llegas tarde</h2>
+          <div ref={papel} className={`bg-carbon text-white quema:z-1 ${panel}`}>
+            <Cabecera titulo="Sin protección, llegas tarde" hora="08:00" nota="El fuego empezó a las 03:00" reloj={reloj} />
             <Lista datos={sin} />
           </div>
           <div className={`bg-white ${panel}`}>
-            <h2 className={rotulo}>Con protección, ganas tiempo</h2>
+            <Cabecera titulo="Con protección, ganas tiempo" hora="03:00" nota="Salta el aviso" />
             <Lista datos={con} />
           </div>
           <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none absolute inset-0 z-2 hidden size-full quema:block" />

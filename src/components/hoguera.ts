@@ -31,8 +31,15 @@ float nubes(vec2 p) {
 }
 `;
 
+// La descarga que apaga el fuego avanza de izquierda a derecha.
+const DESCARGA = `
+uniform float apaga, chorro;
+float frente() { return apaga * 1.3 - 0.12; }
+`;
+
 // Mueve el aire consigo mismo y le suma empuje, turbulencia y el soplo del ratón.
 const AIRE = `${COMUN}
+${DESCARGA}
 uniform sampler2D aire, calor;
 uniform vec2 raton, soplo;
 float giro(vec2 p) {
@@ -42,8 +49,10 @@ float giro(vec2 p) {
 void main() {
   vec2 v = texture(aire, uv).xy;
   v = texture(aire, uv - dt * v / vec2(proporcion, 1.0)).xy * exp(-dt * 2.8);
-  float t = texture(calor, uv).x;
-  v.y += dt * t * 2.6;
+  vec2 materia = texture(calor, uv).xy;
+  float t = materia.x;
+  v.y += dt * (t * 2.6 + materia.y * 1.1);
+  v.x += dt * materia.y * (nubes(vec2(uv.x * proporcion, uv.y) * 3.5 - vec2(0, tiempo * 0.5)) - 0.5) * 5.0;
 
   // Refuerza los remolinos pequeños que la cuadrícula tiende a borrar.
   float g = giro(uv);
@@ -56,6 +65,8 @@ void main() {
   v.x += dt * t * (nubes(p * 9.0 - vec2(0, tiempo * 2.6)) - 0.5) * 9.0;
   vec2 d = p - raton;
   v += soplo * exp(-dot(d, d) / 0.006);
+  vec2 e = (p - vec2(frente() * proporcion, 0.07)) * vec2(1.0, 1.6);
+  v += dt * chorro * vec2(20.0, 5.0) * exp(-dot(e, e) / 0.012);
   salida = vec4(clamp(v, -3.0, 3.0), 0, 1);
 }`;
 
@@ -86,24 +97,35 @@ void main() {
 }`;
 
 const CALOR = `${COMUN}
+${DESCARGA}
 uniform sampler2D aire, calor;
-uniform float fuerza, altura;
+uniform float fuerza, altura, humo;
 void main() {
   vec2 p = vec2(uv.x * proporcion, uv.y);
   // Tiro: una corriente que siempre sube y ondea. Estira las llamas en vertical.
   float onda = nubes(vec2(p.x * 5.0, p.y * 3.4 - tiempo * 1.25)) - 0.5;
   vec2 v = texture(aire, uv).xy + vec2(onda * 0.5 * smoothstep(0.0, 0.25, uv.y), 0.42 + 0.2 * nubes(vec2(p.x * 4.0, tiempo * 0.8)));
-  float t = texture(calor, uv - dt * v / vec2(proporcion, 1.0)).x;
+  vec2 materia = texture(calor, uv - dt * v / vec2(proporcion, 1.0)).xy;
+  float t = materia.x;
   // El aire frío entra a mordiscos y separa las lenguas; arriba enfría más y afina las puntas.
   float mordisco = nubes(vec2(p.x * 15.0 + onda * 2.0, p.y * 5.0 - tiempo * 2.7));
-  t = max(0.0, t * exp(-dt * 1.25) - dt * (0.16 + 6.2 * mordisco * mordisco * smoothstep(0.02, 0.14, uv.y) + 1.6 * smoothstep(altura * 0.6, altura * 1.6, uv.y)));
+  t = max(0.0, t * exp(-dt * 1.9) - dt * (0.3 + 7.5 * mordisco * mordisco * smoothstep(0.02, 0.14, uv.y) + 1.6 * smoothstep(altura * 0.6, altura * 1.6, uv.y)));
 
   // Brasas de la base: focos que crecen, menguan y se desplazan.
   float x = uv.x * proporcion;
   float foco = smoothstep(0.3, 0.66, nubes(vec2(x * 3.6 + tiempo * 0.1, tiempo * 0.55)));
   float grano = 0.55 + 0.75 * nubes(vec2(x * 17.0, tiempo * 2.3));
   float base = smoothstep(0.05, 0.0, uv.y - 0.03 * foco) * (0.42 + 0.85 * foco) * grano * fuerza;
-  salida = vec4(max(t, base), 0, 0, 1);
+  // Donde ya ha pasado la descarga no hay fuego: el calor se convierte en vapor.
+  float muerto = smoothstep(0.0, 0.05, frente() - uv.x + (nubes(vec2(x * 5.0, tiempo * 0.9)) - 0.5) * 0.1);
+  float vapor = materia.y * exp(-dt * 0.62) - dt * 0.05;
+  vapor += dt * muerto * t * 6.0;
+  t = max(0.0, t - dt * 7.0 * muerto);
+  vec2 e = (p - vec2(frente() * proporcion, 0.06)) * vec2(1.0, 1.5);
+  vapor += dt * chorro * 16.0 * exp(-dot(e, e) / 0.008);
+  // El suelo apagado sigue humeando.
+  vapor += dt * humo * muerto * smoothstep(0.1, 0.0, uv.y) * (0.4 + 5.0 * foco);
+  salida = vec4(max(t, base * (1.0 - muerto)), clamp(vapor, 0.0, 1.5), 0, 1);
 }`;
 
 const PINTAR = `${COMUN}
@@ -142,7 +164,20 @@ void main() {
   color *= suelo;
   color += (azar(gl_FragCoord.xy + fract(tiempo) * 91.0) - 0.5) / 160.0;
   color = max(color, 0.0);
-  salida = vec4(min(color, 1.0), clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0));
+  float alfa = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
+
+  // Humo con volumen: bolas que se enroscan al subir, con luz desde arriba y reflejo del fuego.
+  vec2 h = p * 2.6 - vec2(0, tiempo * 0.34);
+  vec2 rizo = vec2(nubes(h + tiempo * 0.05), nubes(h + 23.0)) - 0.5;
+  float bola = nubes(h * 1.5 + rizo * 2.6);
+  float arriba = nubes((h + vec2(-0.05, 0.09)) * 1.5 + rizo * 2.6);
+  vec2 doblez = rizo * vec2(0.09 / proporcion, 0.09);
+  float denso = textureLod(calor, uv + doblez, 1.5).y;
+  float tapa = clamp((1.0 - exp(-denso * 2.0)) * smoothstep(0.16, 0.66, bola + denso * 0.16), 0.0, 0.95);
+  // Nunca llega a blanco: encima va texto blanco.
+  float luz = clamp(0.2 + (bola - 0.45) * 0.5 + (bola - arriba) * 1.5, 0.07, 0.44);
+  vec3 gris = luz * vec3(0.97, 1.0, 1.03) + vec3(0.9, 0.3, 0.06) * halo(4.0, 0.07) * (0.3 + luz * 2.0);
+  salida = vec4(mix(min(color, 1.0), gris, tapa), mix(alfa, 1.0, tapa));
 }`;
 
 const VERTICE_CHISPA = `#version 300 es
@@ -166,6 +201,15 @@ void main() {
 }`;
 
 type Campo = { textura: WebGLTexture; marco: WebGLFramebuffer; ancho: number; alto: number };
+type Estado = {
+  fuerza: number;
+  raton: [number, number];
+  soplo: [number, number];
+  /** De 0 (todo arde) a 1 (todo apagado). */
+  apaga: number;
+  chorro: number;
+  humo: number;
+};
 type Doble = { leer: Campo; escribir: Campo };
 
 export function crearHoguera(lienzo: HTMLCanvasElement) {
@@ -288,7 +332,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       const estrecha = proporcion < 1;
       const n = estrecha ? 224 : 208;
       vueltas = estrecha ? 14 : 20;
-      altura = estrecha ? 0.16 : 0.19;
+      altura = estrecha ? 0.09 : 0.11;
       const ancho = Math.max(32, Math.round(n * proporcion));
       campos = {
         aire: doble(ancho, n),
@@ -303,13 +347,14 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       nitidez -= 0.25;
       medir();
     },
-    simular(dt: number, tiempo: number, fuerza: number, raton: [number, number], soplo: [number, number]) {
+    simular(dt: number, tiempo: number, estado: Estado) {
       if (!campos) return;
+      const { fuerza, raton, soplo, apaga, chorro, humo } = estado;
       const { aire, presion, calor, divergencia } = campos;
       gl.disable(gl.BLEND);
       gl.bindVertexArray(vacio);
       const paso: [number, number] = [1 / aire.leer.ancho, 1 / aire.leer.alto];
-      correr(pasos.aire, aire.escribir, { aire: aire.leer, calor: calor.leer }, { paso, dt, tiempo, raton, soplo });
+      correr(pasos.aire, aire.escribir, { aire: aire.leer, calor: calor.leer }, { paso, dt, tiempo, raton, soplo, apaga, chorro });
       girar(aire);
       correr(pasos.divergencia, divergencia, { aire: aire.leer }, { paso });
       for (let i = 0; i < vueltas; i++) {
@@ -318,14 +363,14 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       }
       correr(pasos.corregir, aire.escribir, { presion: presion.leer, aire: aire.leer }, { paso });
       girar(aire);
-      correr(pasos.calor, calor.escribir, { aire: aire.leer, calor: calor.leer }, { dt, tiempo, fuerza, altura });
+      correr(pasos.calor, calor.escribir, { aire: aire.leer, calor: calor.leer }, { dt, tiempo, fuerza, altura, apaga, chorro, humo });
       girar(calor);
 
       for (const c of chispas) {
         c.vida -= dt / c.dura;
         if (c.vida <= 0) {
           // Nacen a ratos, no todas a la vez.
-          if (Math.random() > dt * 0.55 * fuerza) continue;
+          if (Math.random() > dt * 0.4 * fuerza * (1 - apaga)) continue;
           Object.assign(c, {
             x: Math.random(),
             y: 0.06 + Math.random() * altura,

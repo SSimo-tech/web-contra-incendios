@@ -56,8 +56,7 @@ body {
     color 0.25s;
 }
 html[data-tono="calma"] .cabecera {
-  --barra: var(--color-chapa);
-  --letra: var(--color-carbon);
+  --barra: var(--color-carbon);
 }
 html[data-tono="blanco"] .cabecera {
   --barra: #fff;
@@ -70,6 +69,14 @@ html[data-tono="alarma"] .cabecera {
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   html[data-tono="calma"] .cabecera,
   html[data-tono="alarma"] .cabecera {
+    background: transparent;
+  }
+}
+
+/* La portada fijada deja ver el humo hasta arriba. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 560px) {
+  html:not([data-tono]) .cabecera,
+  html[data-tono="fuego"] .cabecera {
     background: transparent;
   }
 }
@@ -98,9 +105,3 @@ html[data-tono="alarma"] .cabecera {
   }
 }
 
-.paso {
-  transition: color 0.25s;
-}
-[data-tono="alarma"] .paso {
-  color: #fff;
-}

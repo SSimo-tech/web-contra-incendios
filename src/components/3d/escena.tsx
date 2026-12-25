@@ -109,7 +109,7 @@ function Humo() {
     <group ref={ref} visible={false}>
       {Array.from({ length: VOLUTAS }, (_, i) => (
         <sprite key={i}>
-          <spriteMaterial map={nube} color={i % 3 ? "#43484a" : "#6d7375"} transparent depthWrite={false} depthTest={false} opacity={0} />
+          <spriteMaterial map={nube} color={i % 3 ? "#8b9193" : "#c3c8c9"} transparent depthWrite={false} depthTest={false} opacity={0} />
         </sprite>
       ))}
     </group>
@@ -122,6 +122,7 @@ function ActoDetector() {
   const cuerpo = useRef<THREE.Group>(null);
   const luz = useRef<Material>(null);
   const halo = useRef<THREE.SpriteMaterial>(null);
+  const resplandor = useRef<THREE.SpriteMaterial>(null);
   const nube = useMemo(() => crearNube(), []);
   const hueco = useHueco();
   useFrame(({ clock }) => {
@@ -131,7 +132,7 @@ function ActoDetector() {
     const baja = tramo(0.1, 0.95, s);
     const sale = tramo(1.75, 2.5, s);
     sitio.current.visible = sale < 1;
-    const portada = hueco.ancha ? 1.4 : 1.2;
+    const portada = hueco.ancha ? 1.38 : 1.25;
     sitio.current.position.set(
       hueco.x * lerp(1.1, 1, baja),
       lerp(hueco.ancha ? 0.05 : hueco.y * 1.2, hueco.ancha ? 0.65 : hueco.y * 1.35, baja) + sale * 4,
@@ -143,9 +144,14 @@ function ActoDetector() {
     const encendida = s > guion.detecta || t % 3 < 0.18;
     luz.current.emissiveIntensity = encendida ? 4 : 0;
     halo.current.opacity = encendida ? 0.9 : 0;
+    // El destello tiñe la oscuridad de alrededor.
+    if (resplandor.current) resplandor.current.opacity += ((encendida ? 0.5 : 0) - resplandor.current.opacity) * 0.12;
   });
   return (
     <group ref={sitio}>
+      <sprite position={[0, 0, -2]} scale={6.5} renderOrder={-1}>
+        <spriteMaterial ref={resplandor} map={nube} color="#d3141a" transparent depthWrite={false} opacity={0} />
+      </sprite>
       <group ref={cuerpo}>
         <Detector luz={luz} />
         <sprite position={[0, 0.84, 0.64]} scale={0.62} renderOrder={2}>

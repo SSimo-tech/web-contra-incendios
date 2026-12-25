@@ -100,6 +100,17 @@ export function Historia() {
         };
         ScrollTrigger.create({ trigger: caja, start: "top top", end: "bottom top", onUpdate: mover, onRefresh: mover });
 
+        // El titular sale del humo.
+        gsap.from("#titular", {
+          opacity: 0,
+          filter: "blur(28px)",
+          fontStretch: "125%",
+          scale: 1.12,
+          transformOrigin: "0% 50%",
+          ease: "power1.out",
+          scrollTrigger: { trigger: caja, start: "top 65%", end: "top top", scrub: 0.4 },
+        });
+
         // Cada texto se apaga antes de pasar por debajo de la cabecera.
         gsap.utils.toArray<HTMLElement>("[data-texto]").forEach((texto) => {
           gsap.to(texto, {
@@ -126,14 +137,16 @@ export function Historia() {
       id="historia"
       data-tono="calma"
       aria-labelledby="titular"
-      className="relative grid bg-chapa *:col-start-1 *:row-start-1"
+      className="relative grid bg-carbon text-white *:col-start-1 *:row-start-1"
     >
       {/* Fondo que se inunda de rojo */}
       <div aria-hidden="true" className="hidden historia:block">
+        <div className="sticky top-0 h-lvh bg-[radial-gradient(circle_at_50%_32%,#454b50,transparent_62%)] lg:bg-[radial-gradient(circle_at_71%_46%,#4a5156,transparent_46%)]">
         <div
           ref={alarma}
-          className="sticky top-0 h-lvh bg-senal [--radio:0%] [clip-path:circle(var(--radio)_at_50%_32%)] lg:[clip-path:circle(var(--radio)_at_71%_48%)]"
+          className="h-full bg-senal [--radio:0%] [clip-path:circle(var(--radio)_at_50%_32%)] lg:[clip-path:circle(var(--radio)_at_71%_48%)]"
         />
+        </div>
       </div>
 
       <div className="relative min-w-0">
@@ -142,7 +155,7 @@ export function Historia() {
             data-texto
             className="flex flex-col gap-8 pt-24 pb-10 historia:h-full historia:justify-end lg:historia:justify-center lg:historia:pb-0"
           >
-            <h2 id="titular" className="rotulo max-w-[7em] text-[clamp(3.2rem,7vw,8.5rem)]">
+            <h2 id="titular" className="rotulo max-w-[7em] text-[clamp(3rem,min(7vw,20vh),9.5rem)]">
               Si hay humo, te enteras
             </h2>
             <p className="max-w-[31rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">
@@ -159,7 +172,7 @@ export function Historia() {
 
         <ol id="servicios" className="scroll-mt-0">
           {pasos.map(({ imagen: foto, titulo, texto }) => (
-            <li key={titulo} data-acto className="paso px-5 py-12 sm:px-10 historia:h-[170svh] historia:py-0">
+            <li key={titulo} data-acto className="px-5 py-12 sm:px-10 historia:h-[170svh] historia:py-0">
               <div
                 data-texto
                 className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:historia:flex historia:sticky historia:top-0 historia:h-svh historia:justify-end historia:pb-22 lg:historia:justify-center lg:historia:pb-0"
