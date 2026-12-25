@@ -41,9 +41,9 @@ float giro(vec2 p) {
 }
 void main() {
   vec2 v = texture(aire, uv).xy;
-  v = texture(aire, uv - dt * v / vec2(proporcion, 1.0)).xy * exp(-dt * 0.55);
+  v = texture(aire, uv - dt * v / vec2(proporcion, 1.0)).xy * exp(-dt * 2.8);
   float t = texture(calor, uv).x;
-  v.y += dt * t * 3.6;
+  v.y += dt * t * 2.6;
 
   // Refuerza los remolinos pequeños que la cuadrícula tiende a borrar.
   float g = giro(uv);
@@ -53,7 +53,7 @@ void main() {
   v += dt * 5.0 * g * vec2(n.y, -n.x);
 
   vec2 p = vec2(uv.x * proporcion, uv.y);
-  v.x += dt * t * (nubes(p * 6.0 - vec2(0, tiempo * 1.1)) - 0.5) * 7.0;
+  v.x += dt * t * (nubes(p * 9.0 - vec2(0, tiempo * 2.6)) - 0.5) * 9.0;
   vec2 d = p - raton;
   v += soplo * exp(-dot(d, d) / 0.006);
   salida = vec4(clamp(v, -3.0, 3.0), 0, 1);
@@ -89,16 +89,20 @@ const CALOR = `${COMUN}
 uniform sampler2D aire, calor;
 uniform float fuerza, altura;
 void main() {
-  vec2 v = texture(aire, uv).xy;
+  vec2 p = vec2(uv.x * proporcion, uv.y);
+  // Tiro: una corriente que siempre sube y ondea. Estira las llamas en vertical.
+  float onda = nubes(vec2(p.x * 5.0, p.y * 3.4 - tiempo * 1.25)) - 0.5;
+  vec2 v = texture(aire, uv).xy + vec2(onda * 0.5 * smoothstep(0.0, 0.25, uv.y), 0.42 + 0.2 * nubes(vec2(p.x * 4.0, tiempo * 0.8)));
   float t = texture(calor, uv - dt * v / vec2(proporcion, 1.0)).x;
-  // Se enfría más deprisa cuanto más arriba: así las puntas se afinan.
-  t = max(0.0, t * exp(-dt * 0.55) - dt * (0.22 + 1.5 * smoothstep(altura * 0.35, altura * 1.7, uv.y)));
+  // El aire frío entra a mordiscos y separa las lenguas; arriba enfría más y afina las puntas.
+  float mordisco = nubes(vec2(p.x * 15.0 + onda * 2.0, p.y * 5.0 - tiempo * 2.7));
+  t = max(0.0, t * exp(-dt * 1.25) - dt * (0.16 + 6.2 * mordisco * mordisco * smoothstep(0.02, 0.14, uv.y) + 1.6 * smoothstep(altura * 0.6, altura * 1.6, uv.y)));
 
   // Brasas de la base: focos que crecen, menguan y se desplazan.
   float x = uv.x * proporcion;
-  float foco = smoothstep(0.3, 0.66, nubes(vec2(x * 3.2 + tiempo * 0.07, tiempo * 0.42)));
+  float foco = smoothstep(0.3, 0.66, nubes(vec2(x * 3.6 + tiempo * 0.1, tiempo * 0.55)));
   float grano = 0.55 + 0.75 * nubes(vec2(x * 17.0, tiempo * 2.3));
-  float base = smoothstep(0.075, 0.0, uv.y - 0.02 * foco) * (0.24 + 0.95 * foco) * grano * fuerza;
+  float base = smoothstep(0.05, 0.0, uv.y - 0.03 * foco) * (0.42 + 0.85 * foco) * grano * fuerza;
   salida = vec4(max(t, base), 0, 0, 1);
 }`;
 
@@ -109,8 +113,8 @@ vec3 cuerpoNegro(float t) {
   vec3 c = mix(vec3(0.0), vec3(0.42, 0.035, 0.0), smoothstep(0.0, 0.16, t));
   c = mix(c, vec3(0.93, 0.2, 0.012), smoothstep(0.1, 0.34, t));
   c = mix(c, vec3(1.0, 0.47, 0.05), smoothstep(0.3, 0.56, t));
-  c = mix(c, vec3(1.0, 0.76, 0.27), smoothstep(0.5, 0.82, t));
-  return mix(c, vec3(1.0, 0.95, 0.76), smoothstep(0.8, 1.2, t));
+  c = mix(c, vec3(1.0, 0.76, 0.27), smoothstep(0.54, 0.92, t));
+  return mix(c, vec3(1.0, 0.95, 0.76), smoothstep(0.95, 1.4, t));
 }
 float halo(float nivel, float r) {
   vec2 e = r / vec2(proporcion, 1.0);
@@ -126,10 +130,16 @@ void main() {
   float hebras = nubes(p * vec2(44.0, 12.0) + temblor * 2.5 - vec2(0, tiempo * 5.8));
   t *= 0.62 + 0.76 * hebras;
 
+  // Abajo se enfría hasta brasa roja en vez de volverse gris.
+  float suelo = smoothstep(-0.005, 0.1, uv.y + (nubes(vec2(p.x * 5.0, tiempo * 0.3)) - 0.5) * 0.05);
+  t *= mix(0.3, 1.0, suelo);
+
   vec3 color = cuerpoNegro(t);
   // El aire de alrededor se ilumina.
   color += vec3(1.0, 0.3, 0.05) * (halo(3.0, 0.02) * 0.1 + halo(5.0, 0.06) * 0.2);
   color += vec3(0.85, 0.16, 0.03) * exp(-uv.y * 4.2) * 0.17 * fuerza;
+  // Se funde con el suelo, para que no haya un corte al bajar.
+  color *= suelo;
   color += (azar(gl_FragCoord.xy + fract(tiempo) * 91.0) - 0.5) / 160.0;
   color = max(color, 0.0);
   salida = vec4(min(color, 1.0), clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0));
@@ -278,7 +288,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       const estrecha = proporcion < 1;
       const n = estrecha ? 224 : 208;
       vueltas = estrecha ? 14 : 20;
-      altura = estrecha ? 0.24 : 0.3;
+      altura = estrecha ? 0.16 : 0.19;
       const ancho = Math.max(32, Math.round(n * proporcion));
       campos = {
         aire: doble(ancho, n),
@@ -318,7 +328,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
           if (Math.random() > dt * 0.55 * fuerza) continue;
           Object.assign(c, {
             x: Math.random(),
-            y: 0.05 + Math.random() * altura * 0.5,
+            y: 0.06 + Math.random() * altura,
             vx: 0,
             vy: 0.16 + Math.random() * 0.24,
             vida: 1,
