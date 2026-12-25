@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRef, type RefObject } from "react";
-import { crearBorde, PUNTOS } from "./fuego-borde";
+import { crearBorde, perfil, PUNTOS, recorte } from "./fuego-borde";
 import { crearHoguera } from "./hoguera";
 import { PulsadorGrande } from "./pulsador-cta";
 
@@ -33,22 +33,12 @@ function Lista({ datos }: { datos: string[][] }) {
       {datos.map(([titulo, texto]) => (
         <li key={titulo}>
           <h3 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl">{titulo}</h3>
-          <p className="mt-1 max-w-[27rem] text-pretty leading-snug sm:mt-2 sm:text-lg">{texto}</p>
+          <p className="mt-1 max-w-[27rem] max-sm:pr-14 text-pretty leading-snug sm:mt-2 sm:text-lg">{texto}</p>
         </li>
       ))}
     </ul>
   );
 }
-
-const azar = (n: number) => {
-  const x = Math.sin(n * 127.1) * 43758.5453;
-  return x - Math.floor(x);
-};
-const onda = (x: number) => {
-  const i = Math.floor(x);
-  const f = x - i;
-  return azar(i) + (azar(i + 1) - azar(i)) * f * f * (3 - 2 * f);
-};
 
 const panel =
   "flex flex-col justify-center gap-7 px-5 pt-20 pb-14 sm:gap-[7vh] sm:pt-24 sm:px-10 quema:absolute quema:inset-0";
@@ -232,15 +222,8 @@ export function Portada() {
           p += (destino - p) * (1 - Math.exp(-dt * 8));
           if (Math.abs(destino - p) < 0.0005) p = destino;
           const arde = p > 0 && p < 1;
-          for (let i = 0; i < PUNTOS; i++) {
-            const x = i / (PUNTOS - 1);
-            const forma = onda(x * 3.2 + p * 0.9 + 5) * 0.24 + onda(x * 11 + 30) * 0.055 + onda(x * 37 + 70) * 0.014;
-            alturas[i] = -0.36 + p * 1.42 + forma;
-          }
-          if (arde) {
-            const puntos = Array.from(alturas, (y, i) => `${((i / (PUNTOS - 1)) * 100).toFixed(2)}% ${((1 - y) * 100).toFixed(2)}%`);
-            hoja.style.clipPath = `polygon(0% 0%, 100% 0%, ${puntos.reverse().join(",")})`;
-          } else hoja.style.clipPath = p ? "inset(0 0 100% 0)" : "";
+          perfil(alturas, p);
+          hoja.style.clipPath = arde ? recorte(alturas) : p ? "inset(0 0 100% 0)" : "";
           borde?.pintar(alturas, ahora / 1000, arde ? 1 : 0);
           // Solo se dibuja mientras hay fuego o falta por llegar.
           cuadro = (arde || p !== destino) && enPantalla ? requestAnimationFrame(pintar) : 0;

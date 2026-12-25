@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { empresa } from "@/config/empresa";
 import { Ancla } from "./ancla";
+import { BotonLlamada } from "./llamada";
 import { Marca } from "./marca";
-import { PulsadorMenu } from "./pulsador-cta";
 import { actualizarTono } from "./tono";
 
 const enlace =
@@ -42,7 +42,7 @@ export function Cabecera() {
         <Marca />
       </Ancla>
       <div className="justify-self-end">
-        <PulsadorMenu />
+        <BotonLlamada />
       </div>
     </header>
   );

@@ -56,7 +56,7 @@ export function PaginaLegal({ titulo, children }: { titulo: string; children: Re
             {titulo}
           </h1>
           {children}
-          <p className="mt-10!">Última actualización: 23 de diciembre de 2026.</p>
+          <p className="mt-10!">Última actualización: 25 de diciembre de 2026.</p>
         </article>
       </main>
       <Pie />

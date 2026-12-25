@@ -79,16 +79,3 @@ export function PulsadorGrande() {
     </Link>
   );
 }
-
-export function PulsadorMenu() {
-  return (
-    <Link
-      href="#presupuesto"
-      onClick={usePulsar()}
-      className="group flex min-h-11 items-center gap-3 whitespace-nowrap font-bold focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-current"
-    >
-      <span className="sr-only underline-offset-4 group-hover:underline sm:not-sr-only">Pedir presupuesto</span>
-      <Pulsador className="size-11" />
-    </Link>
-  );
-}

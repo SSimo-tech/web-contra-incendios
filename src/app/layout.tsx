@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
+import { Asistente } from "@/components/asistente";
+import { Llamada } from "@/components/llamada";
 import { empresa } from "@/config/empresa";
 import "./globals.css";
 
@@ -18,7 +20,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${archivo.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Asistente />
+        <Llamada />
+      </body>
     </html>
   );
 }

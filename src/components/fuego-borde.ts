@@ -66,6 +66,31 @@ void main() {
   salida = vec4(color * alfa, alfa);
 }`;
 
+const azar = (n: number) => {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+};
+const onda = (x: number) => {
+  const i = Math.floor(x);
+  const f = x - i;
+  return azar(i) + (azar(i + 1) - azar(i)) * f * f * (3 - 2 * f);
+};
+
+/** Forma del borde cuando se ha quemado una parte p (de 0 a 1) de la hoja. */
+export function perfil(alturas: Float32Array, p: number) {
+  for (let i = 0; i < PUNTOS; i++) {
+    const x = i / (PUNTOS - 1);
+    const forma = onda(x * 3.2 + p * 0.9 + 5) * 0.24 + onda(x * 11 + 30) * 0.055 + onda(x * 37 + 70) * 0.014;
+    alturas[i] = -0.36 + p * 1.42 + forma;
+  }
+}
+
+/** Recorte CSS que deja solo lo que aún no se ha quemado. */
+export function recorte(alturas: Float32Array) {
+  const puntos = Array.from(alturas, (y, i) => `${((i / (PUNTOS - 1)) * 100).toFixed(2)}% ${((1 - y) * 100).toFixed(2)}%`);
+  return `polygon(0% 0%, 100% 0%, ${puntos.reverse().join(",")})`;
+}
+
 export function crearBorde(lienzo: HTMLCanvasElement) {
   const gl = lienzo.getContext("webgl2", { antialias: false, depth: false });
   if (!gl) return null;

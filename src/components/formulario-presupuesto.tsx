@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { empresa } from "@/config/empresa";
+import { enlaceWhatsApp } from "./whatsapp";
 
 const campo =
   "mt-1.5 block w-full border border-carbon/50 bg-white px-3.5 py-2.5 text-base text-carbon hover:border-carbon focus-visible:border-senal focus-visible:outline-2 focus-visible:outline-senal";
@@ -26,7 +26,7 @@ const enviarPorWhatsApp: ComponentProps<"form">["onSubmit"] = (evento) => {
     .join("\n");
 
   window.open(
-    `https://wa.me/${empresa.whatsapp}?text=${encodeURIComponent(mensaje)}`,
+    enlaceWhatsApp(mensaje),
     "_blank",
     "noopener",
   );

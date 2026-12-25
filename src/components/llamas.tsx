@@ -237,7 +237,7 @@ function encender(caja: HTMLElement) {
   };
   const mover = (e: PointerEvent) => {
     // Sobre el formulario no hay fuego, para poder leer y escribir tranquilo.
-    if (e.pointerType !== "mouse" || (e.target as Element).closest?.("form")) return parar();
+    if (e.pointerType !== "mouse" || (e.target as Element).closest?.("form, dialog, [data-asistente]")) return parar();
     raton = { x: e.clientX / innerHeight, y: 1 - e.clientY / innerHeight };
     ultimoMovimiento = performance.now();
     if (!cuadro) {

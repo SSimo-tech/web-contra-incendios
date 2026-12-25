@@ -29,13 +29,18 @@ export default function Privacidad() {
       <h2>Qué datos tratamos</h2>
       <ul>
         <li>Los que escribes en el formulario: nombre o empresa, teléfono, tipo de cliente y consulta.</li>
+        <li>Los que escribes para que te llamemos: teléfono, correo electrónico y a qué hora prefieres.</li>
         <li>Tu número y tu perfil visible de WhatsApp, y lo que nos cuentes en la conversación.</li>
         <li>Los que hagan falta para el presupuesto o el trabajo, como la dirección del local.</li>
       </ul>
       <p>
-        Esta web no guarda lo que escribes en el formulario. Al pulsar «Enviar por WhatsApp» se abre WhatsApp con el
+        El formulario de presupuesto no guarda lo que escribes. Al pulsar «Enviar por WhatsApp» se abre WhatsApp con el
         mensaje preparado, y nosotros solo lo recibimos si tú lo envías. No incluyas datos delicados ni de otras personas
         si no son necesarios.
+      </p>
+      <p>
+        Si pides que te llamemos, tus datos se envían a {alojamiento.nombre}, que los guarda para que podamos verlos. El chat
+        da respuestas automáticas dentro de tu navegador: lo que escribes en él no se envía ni se guarda.
       </p>
 
       <h2>Para qué y con qué base legal</h2>
@@ -72,7 +77,7 @@ export default function Privacidad() {
           .
         </li>
         <li>
-          {alojamiento.nombre}, que aloja esta web y puede registrar la dirección IP de quien la visita por seguridad, según su{" "}
+          {alojamiento.nombre}, que aloja esta web, guarda las peticiones de llamada y puede registrar la dirección IP de quien la visita por seguridad, según su{" "}
           <a
             href={alojamiento.politica}
             target="_blank"
@@ -106,6 +111,10 @@ export default function Privacidad() {
 
       <h2>Cookies</h2>
       <p>Esta web no usa cookies ni herramientas de análisis o publicidad.</p>
+      <p>
+        Tu navegador recuerda, solo hasta que cierras la pestaña, que ya has visto la ventana de la llamada, para no
+        enseñártela otra vez.
+      </p>
     </PaginaLegal>
   );
 }

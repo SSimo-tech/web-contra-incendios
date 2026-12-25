@@ -158,7 +158,7 @@ export function Historia() {
             <h2 id="titular" className="rotulo max-w-[7em] text-[clamp(3rem,min(7vw,20vh),9.5rem)]">
               Si hay humo, te enteras
             </h2>
-            <p className="max-w-[31rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">
+            <p className="max-w-[31rem] max-sm:pr-14 text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">
               Así trabaja un sistema de detección, desde el primer humo hasta el aviso en tu móvil.
             </p>
             <Image
@@ -184,7 +184,7 @@ export function Historia() {
                   className={`aspect-square w-full max-w-xs lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-md lg:justify-self-center historia:absolute historia:top-24 historia:right-[10%] historia:w-[80%] lg:historia:top-1/2 lg:historia:right-10 lg:historia:w-[40vw] lg:historia:max-w-none lg:historia:-translate-y-1/2 ${imagen}`}
                 />
                 <h3 className="rotulo self-end max-lg:self-start lg:historia:self-start max-w-[6.5em] text-[clamp(2.9rem,6.6vw,7.5rem)]">{titulo}</h3>
-                <p className="max-w-[27rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">{texto}</p>
+                <p className="max-w-[27rem] max-sm:pr-14 text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">{texto}</p>
               </div>
             </li>
           ))}
