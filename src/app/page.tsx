@@ -1,6 +1,7 @@
 import { Cabecera } from "@/components/cabecera";
 import { Contacto, Pie } from "@/components/contacto";
 import { Historia } from "@/components/historia";
+import { Llamas } from "@/components/llamas";
 import { Plano } from "@/components/plano";
 
 export default function Home() {
@@ -13,6 +14,7 @@ export default function Home() {
         <Contacto />
       </main>
       <Pie />
+      <Llamas />
     </>
   );
 }
