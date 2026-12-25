@@ -30,7 +30,7 @@ function useHueco() {
   const ancha = width > height;
   return ancha
     ? { ancha, x: width * 0.22, y: 0, escala: Math.min(1, width / 7) }
-    : { ancha, x: 0, y: height * 0.2, escala: Math.min(0.85, width / 3.5) };
+    : { ancha, x: 0, y: height * 0.2, escala: Math.min(0.85, width / 3.5, height * 0.14) };
 }
 
 /** Un equipo: llega girando desde el fondo, se queda mientras se lee y sale hacia arriba. */

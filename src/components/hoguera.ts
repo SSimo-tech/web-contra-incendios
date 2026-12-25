@@ -118,7 +118,7 @@ void main() {
   float base = smoothstep(0.05, 0.0, uv.y - 0.03 * foco) * (0.42 + 0.85 * foco) * grano * fuerza;
   // Donde ya ha pasado la descarga no hay fuego: el calor se convierte en vapor.
   float muerto = smoothstep(0.0, 0.05, frente() - uv.x + (nubes(vec2(x * 5.0, tiempo * 0.9)) - 0.5) * 0.1);
-  float vapor = materia.y * exp(-dt * 0.62) - dt * 0.05;
+  float vapor = materia.y * exp(-dt * 0.8) - dt * 0.05;
   vapor += dt * muerto * t * 6.0;
   t = max(0.0, t - dt * 7.0 * muerto);
   vec2 e = (p - vec2(frente() * proporcion, 0.06)) * vec2(1.0, 1.5);
@@ -137,6 +137,16 @@ vec3 cuerpoNegro(float t) {
   c = mix(c, vec3(1.0, 0.47, 0.05), smoothstep(0.3, 0.56, t));
   c = mix(c, vec3(1.0, 0.76, 0.27), smoothstep(0.54, 0.92, t));
   return mix(c, vec3(1.0, 0.95, 0.76), smoothstep(0.95, 1.4, t));
+}
+// Seis octavas: masas grandes con el borde deshilachado.
+float humareda(vec2 p) {
+  float suma = 0.0, peso = 0.5;
+  for (int i = 0; i < 6; i++) {
+    suma += peso * ruido(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + 11.3 + vec2(0, -tiempo * 0.05);
+    peso *= 0.52;
+  }
+  return suma;
 }
 float halo(float nivel, float r) {
   vec2 e = r / vec2(proporcion, 1.0);
@@ -167,16 +177,16 @@ void main() {
   float alfa = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
 
   // Humo con volumen: bolas que se enroscan al subir, con luz desde arriba y reflejo del fuego.
-  vec2 h = p * 2.6 - vec2(0, tiempo * 0.34);
-  vec2 rizo = vec2(nubes(h + tiempo * 0.05), nubes(h + 23.0)) - 0.5;
-  float bola = nubes(h * 1.5 + rizo * 2.6);
-  float arriba = nubes((h + vec2(-0.05, 0.09)) * 1.5 + rizo * 2.6);
-  vec2 doblez = rizo * vec2(0.09 / proporcion, 0.09);
-  float denso = textureLod(calor, uv + doblez, 1.5).y;
-  float tapa = clamp((1.0 - exp(-denso * 2.0)) * smoothstep(0.16, 0.66, bola + denso * 0.16), 0.0, 0.95);
+  vec2 h = p * 2.4 - vec2(0, tiempo * 0.3);
+  vec2 rizo = vec2(nubes(h + tiempo * 0.06), nubes(h + 23.0 - tiempo * 0.04)) - 0.5;
+  float bola = humareda(h + rizo * 0.9);
+  float arriba = humareda(h + rizo * 0.9 + vec2(-0.07, 0.13));
+  vec2 doblez = rizo * vec2(0.12 / proporcion, 0.12);
+  float denso = textureLod(calor, uv + doblez, 2.5).y * 0.6 + textureLod(calor, uv + doblez * 1.6, 4.0).y * 0.4;
+  float tapa = clamp((1.0 - exp(-denso * 2.4)) * smoothstep(0.12, 0.78, bola + denso * 0.2), 0.0, 0.94);
   // Nunca llega a blanco: encima va texto blanco.
-  float luz = clamp(0.2 + (bola - 0.45) * 0.5 + (bola - arriba) * 1.5, 0.07, 0.44);
-  vec3 gris = luz * vec3(0.97, 1.0, 1.03) + vec3(0.9, 0.3, 0.06) * halo(4.0, 0.07) * (0.3 + luz * 2.0);
+  float luz = clamp(0.21 + (bola - 0.48) * 0.35 + (bola - arriba) * 0.75, 0.08, 0.42);
+  vec3 gris = luz * vec3(1.0, 0.99, 0.98) + vec3(0.9, 0.3, 0.06) * halo(4.0, 0.07) * (0.3 + luz * 2.0);
   salida = vec4(mix(min(color, 1.0), gris, tapa), mix(alfa, 1.0, tapa));
 }`;
 
