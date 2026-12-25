@@ -223,13 +223,14 @@ function ActoSirena() {
 }
 
 function ActoAviso() {
+  const { ancha } = useHueco();
   const movil = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (!movil.current) return;
     // El móvil se adelanta y vibra un momento cuando llega el aviso.
     const p = tramo(guion.avisa - 0.45, guion.avisa, suave.s);
     const vibra = Math.sin(Math.PI * tramo(guion.avisa - 0.1, guion.avisa + 0.25, suave.s));
-    movil.current.position.set(lerp(1.6, 0.78, p), lerp(-2.6, -0.1, p), 0.9);
+    movil.current.position.set(lerp(1.6, 0.78, p), lerp(-2.6, ancha ? -0.1 : 0.3, p), 0.9);
     movil.current.rotation.set(0, -0.12, lerp(-0.6, -0.08, p) + Math.sin(clock.elapsedTime * 45) * 0.012 * vibra);
   });
   return (
@@ -266,8 +267,19 @@ function ConRaton({ children }: { children: ReactNode }) {
 
 function Aviso({ alListo }: { alListo: () => void }) {
   const cuadros = useRef(0);
-  useFrame(() => {
-    if (++cuadros.current === 3) alListo();
+  // Dibuja una vez todos los equipos, también los ocultos, mientras el lienzo aún no se ve.
+  // Así la tarjeta gráfica los tiene preparados y no hay un tirón al llegar a ellos.
+  useFrame(({ gl, scene, camera }) => {
+    if (++cuadros.current !== 3) return;
+    const cambiados: [THREE.Object3D, boolean, boolean][] = [];
+    scene.traverse((o) => {
+      cambiados.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    gl.render(scene, camera);
+    for (const [o, visible, frustumCulled] of cambiados) Object.assign(o, { visible, frustumCulled });
+    alListo();
   });
   return null;
 }
@@ -275,6 +287,7 @@ function Aviso({ alListo }: { alListo: () => void }) {
 export default function Escena({ alListo }: { alListo: () => void }) {
   const caja = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  const [preparada, setPreparada] = useState(false);
 
   // Fuera de pantalla no se dibuja, para no gastar batería.
   useEffect(() => {
@@ -288,7 +301,7 @@ export default function Escena({ alListo }: { alListo: () => void }) {
       <Canvas
         shadows="percentage"
         dpr={[1, 1.75]}
-        frameloop={visible ? "always" : "never"}
+        frameloop={visible || !preparada ? "always" : "never"}
         camera={{ position: [0, 0, 9.2], fov: 27 }}
         gl={{ antialias: true, alpha: true }}
         style={{ pointerEvents: "none" }}
@@ -302,7 +315,12 @@ export default function Escena({ alListo }: { alListo: () => void }) {
           <ActoSirena />
           <ActoAviso />
         </ConRaton>
-        <Aviso alListo={alListo} />
+        <Aviso
+          alListo={() => {
+            setPreparada(true);
+            alListo();
+          }}
+        />
       </Canvas>
     </div>
   );

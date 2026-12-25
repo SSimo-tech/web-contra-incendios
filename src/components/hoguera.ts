@@ -138,10 +138,10 @@ vec3 cuerpoNegro(float t) {
   c = mix(c, vec3(1.0, 0.76, 0.27), smoothstep(0.54, 0.92, t));
   return mix(c, vec3(1.0, 0.95, 0.76), smoothstep(0.95, 1.4, t));
 }
-// Seis octavas: masas grandes con el borde deshilachado.
+// Cinco octavas: masas grandes con el borde deshilachado.
 float humareda(vec2 p) {
   float suma = 0.0, peso = 0.5;
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < 5; i++) {
     suma += peso * ruido(p);
     p = mat2(1.6, 1.2, -1.2, 1.6) * p + 11.3 + vec2(0, -tiempo * 0.05);
     peso *= 0.52;
@@ -175,6 +175,9 @@ void main() {
   color += (azar(gl_FragCoord.xy + fract(tiempo) * 91.0) - 0.5) / 160.0;
   color = max(color, 0.0);
   float alfa = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
+
+  salida = vec4(min(color, 1.0), alfa);
+  if (textureLod(calor, uv, 5.0).y < 0.003) return;
 
   // Humo con volumen: bolas que se enroscan al subir, con luz desde arriba y reflejo del fuego.
   vec2 h = p * 2.4 - vec2(0, tiempo * 0.3);
