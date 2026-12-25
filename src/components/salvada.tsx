@@ -5,9 +5,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { abrirPaso, acto, paso, soltarPaso } from "./salvado";
+import { abrirPaso, acto, CRUZA, paso, soltarPaso } from "./salvado";
 import { SinFallo } from "./sin-fallo";
 import { crearSirena } from "./sonido-alarma";
+import { actualizarTono } from "./tono";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -108,26 +109,28 @@ export function Salvada({ className, children }: { className: string; children: 
         });
         historia
           // Un enchufe echa humo sobre el banco de trabajo.
-          .fromTo(acto, { x: () => (alta() ? 0.6 : 0), y: 1.7, ancho: () => (alta() ? 6.4 : 14) }, { ...plano(0.6, 1.6, 8.6, 0.5, 4.2), duration: 1.8 }, 0.2)
+          .fromTo(acto, { x: () => (alta() ? 0.6 : 0), y: 1.7, ancho: () => (alta() ? 6.4 : 15.5) }, { ...plano(0.4, 1.9, 10.4, 0.5, 4.2), duration: 1.8 }, 0.2)
           .fromTo(acto, { humo: 0 }, { humo: 1, duration: 2 }, 0.3)
           .fromTo(acto, { fuego: 0 }, { fuego: 1, duration: 2.6 }, 1.2)
           // El detector lo nota y el aviso corre por el cable hasta la central.
           .fromTo(acto, { detecta: 0 }, { detecta: 1, duration: 0.1 }, 2.6)
           .fromTo(acto, { senal: 0 }, { senal: 1, duration: 1 }, 2.75)
-          .to(acto, { ...plano(1.7, 1.75, 7.6, 2.2, 3.9), duration: 1.2 }, 2.7)
+          .to(acto, { ...plano(1.5, 1.95, 9.8, 2.2, 3.9), duration: 1.2 }, 2.7)
           .fromTo(acto, { alarma: 0 }, { alarma: 1, duration: 0.25 }, 3.7)
+          .fromTo("[data-rojo]", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 3.7)
+          .to("[data-rojo]", { opacity: 0, duration: 0.3 }, 7.4)
           // Suenan las sirenas y la gente sale.
-          .to(acto, { ...plano(0.3, 1.7, 13.4, 2.6, 6.4), duration: 1 }, 4.2)
+          .to(acto, { ...plano(0.2, 1.7, 14.6, 2.6, 6.4), duration: 1 }, 4.2)
           .fromTo(acto, { sale: 0 }, { sale: 1, duration: 2.1 }, 4.3)
           // Alguien coge el extintor y lo apaga cuando aún es pequeño.
           .fromTo(acto, { acude: 0 }, { acude: 1, duration: 1.7 }, 4.4)
-          .to(acto, { ...plano(1, 1.6, 8.2, 1.1, 4.4), duration: 1 }, 5.6)
+          .to(acto, { ...plano(1, 1.9, 9.8, 1.1, 4.4), duration: 1 }, 5.6)
           .fromTo(acto, { chorro: 0 }, { keyframes: { chorro: [0, 1, 1, 0] }, duration: 1.7 }, 6)
           .to(acto, { fuego: 0, duration: 0.9 }, 6.2)
           .to(acto, { humo: 0, duration: 1.4 }, 6.3)
           .to(acto, { alarma: 0, duration: 0.3 }, 7.4)
           .to(acto, { senal: 0, detecta: 0, duration: 0.3 }, 7.5)
-          .to(acto, { ...plano(0, 1.7, 14, 2.4, 6.4), duration: 1.5 }, 7.6)
+          .to(acto, { ...plano(0, 1.7, 15.5, 2.4, 6.4), duration: 1.5 }, 7.6)
           .to({}, { duration: 0.1 }, 9.4);
 
         // Hacia la derecha: los textos se quedan atrás y la cámara cruza la puerta de salida.
@@ -140,13 +143,18 @@ export function Salvada({ className, children }: { className: string; children: 
             scrub: 0.25,
             invalidateOnRefresh: true,
           },
-          onUpdate: () => abrirPaso(null),
+          onUpdate: () => {
+            abrirPaso(null);
+            seccion.dataset.tono = paso.q > CRUZA ? "calma" : "blanco";
+            actualizarTono();
+          },
         });
         salida
           .fromTo(paso, { q: 0 }, { q: 1, duration: 1 }, 0)
           .fromTo("[data-titulo]", { x: 0 }, { x: () => -innerWidth * 1.15, duration: 0.62, ease: "power1.in" }, 0)
           .fromTo("[data-reloj]", { x: 0 }, { x: () => -innerWidth * 1.3, duration: 0.6, ease: "power1.in" }, 0.05)
           .fromTo(filas, { x: 0 }, { x: () => -innerWidth * 1.25, duration: 0.5, stagger: 0.035, ease: "power1.in" }, 0.02)
+          .fromTo("[data-velo]", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.25 }, 0.3)
           .fromTo("[data-oir]", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1 }, 0);
         abrirPaso(null);
 
@@ -169,6 +177,10 @@ export function Salvada({ className, children }: { className: string; children: 
 
   return (
     <div ref={panel} className={className}>
+      {/* Resplandor de la alarma sobre el papel, con el mismo pulso lento que las sirenas */}
+      <div data-rojo aria-hidden="true" className="absolute inset-0 hidden opacity-0 quema:block">
+        <div className="resplandor-alarma size-full" />
+      </div>
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 hidden transition-opacity duration-700 quema:block ${lista ? "" : "opacity-0"}`}>
         {montar && (
           <SinFallo alFallar={() => setLista(false)}>

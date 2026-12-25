@@ -5,7 +5,7 @@
 export const acto = {
   x: 0,
   y: 1.7,
-  ancho: 14,
+  ancho: 15.5,
   humo: 0,
   fuego: 0,
   detecta: 0,
@@ -18,6 +18,9 @@ export const acto = {
 
 /** Paso a la sección siguiente por la puerta de salida: 0 dentro de la nave, 1 al otro lado. */
 export const paso = { q: 0 };
+
+/** A partir de aquí la cabecera ya está sobre la sección siguiente. */
+export const CRUZA = 0.86;
 
 export const suave = (desde: number, hasta: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - desde) / (hasta - desde)));
@@ -42,7 +45,9 @@ export function abrirPaso(puerta: [number, number][] | null) {
   for (const capa of document.querySelectorAll<HTMLElement>("[data-paso]")) {
     capa.style.visibility = q <= 0 ? "hidden" : "";
     capa.style.clipPath = recorte === "none" ? "" : recorte;
-    capa.style.opacity = q < 0.3 ? String(suave(0.02, 0.3, q)) : "";
+    // Por la puerta se ve primero la noche; el contenido sale de ella al acercarse.
+    const [desde, hasta] = capa.querySelector("[data-dentro]") ? [0.64, 0.9] : [0.02, 0.3];
+    capa.style.opacity = q < hasta ? String(suave(desde, hasta, q)) : "";
   }
   const falta = 1 - suave(0.25, 1, q);
   for (const dentro of document.querySelectorAll<HTMLElement>("[data-dentro]"))

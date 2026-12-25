@@ -279,3 +279,18 @@ html[data-tono="alarma"] .cabecera {
     transform: translateY(-3px);
   }
 }
+
+/* Alarma en la maqueta: un pulso por segundo, sin destellos rápidos. */
+.resplandor-alarma {
+  background: radial-gradient(ellipse 75% 62% at 50% 82%, #f2404a, rgb(255 120 120 / 0.55) 55%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resplandor-alarma {
+    animation: resplandor-alarma 0.5s infinite alternate ease-in-out;
+  }
+}
+@keyframes resplandor-alarma {
+  from {
+    opacity: 0.5;
+  }
+}

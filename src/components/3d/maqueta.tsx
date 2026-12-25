@@ -66,7 +66,7 @@ function Edificio() {
     const paso = 8.6 / 4;
     for (let i = 0; i < 4; i++) {
       forma.lineTo(6 - i * paso, TECHO);
-      forma.lineTo(6 - (i + 1) * paso, TECHO + 0.75);
+      forma.lineTo(6 - (i + 1) * paso, TECHO + 0.62);
     }
     forma.lineTo(-2.6, 3.35);
     forma.lineTo(-6, 3.35);
@@ -87,9 +87,9 @@ function Edificio() {
       {[-1.65, 0.5, 2.65].map((x) => (
         <Caja key={x} en={[x, TECHO, -0.75]} mide={[0.09, 0.12, 2.5]}><Claro /></Caja>
       ))}
-      <Caja en={[-4.3, 3.02, -0.95]} mide={[3.3, 0.08, 0.1]}><Claro /></Caja>
-      <mesh position={[-4.3, 2.98, FONDO + 0.012]}>
-        <planeGeometry args={[2.7, 0.42]} />
+      <Caja en={[-4.3, 3.1, -0.95]} mide={[3.3, 0.08, 0.1]}><Claro /></Caja>
+      <mesh position={[-4.4, 2.5, FONDO + 0.012]}>
+        <planeGeometry args={[2.3, 0.36]} />
         <meshBasicMaterial map={rotulo} transparent />
       </mesh>
       {/* Ventanas */}
@@ -103,8 +103,8 @@ function Edificio() {
         </group>
       ))}
       {/* Puerta de emergencia: detrás está la noche */}
-      <mesh position={[PUERTA.x, 1.3, FONDO - 0.8]}>
-        <planeGeometry args={[4.4, 4]} />
+      <mesh position={[PUERTA.x, 1.24, FONDO - 0.62]}>
+        <planeGeometry args={[2.1, 2.6]} />
         <meshBasicMaterial color="#17191b" toneMapped={false} />
       </mesh>
       <mesh position={[PUERTA.x, PUERTA.alto + 0.3, FONDO + 0.05]}>
@@ -193,7 +193,7 @@ function Muebles() {
       <Caja en={[0.5, 0.74, 0.1]} mide={[1.5, 0.07, 0.7]}><Claro /></Caja>
       {[-0.17, 1.17].map((x) => <Caja key={x} en={[x, 0.36, 0.1]} mide={[0.07, 0.72, 0.6]}><Oscuro /></Caja>)}
       <Caja en={[0.5, 0.8, 0.2]} mide={[0.42, 0.06, 0.12]}><Claro /></Caja>
-      <Caja en={[0.98, 0.88, -0.02]} mide={[0.3, 0.2, 0.3]}><Oscuro /></Caja>
+      <Caja en={[0.02, 0.88, -0.02]} mide={[0.3, 0.2, 0.3]}><Oscuro /></Caja>
       {/* Oficina */}
       <Caja en={[-4.6, 0.74, -0.9]} mide={[1.7, 0.06, 0.75]}><Claro /></Caja>
       {[-5.4, -3.8].map((x) => <Caja key={x} en={[x, 0.36, -0.9]} mide={[0.06, 0.72, 0.7]}><Oscuro /></Caja>)}
@@ -250,8 +250,8 @@ function Persona({ ropa, ruta, avance, children }: {
   return (
     <group ref={ref}>
       <group ref={cuerpo}>
-        {extremidad(-0.085, 0.74, 0.74, 0.07, "#2b3034")}
-        {extremidad(0.085, 0.74, 0.74, 0.07, "#2b3034")}
+        {extremidad(-0.085, 0.8, 0.78, 0.082, "#2b3034", <Pie />)}
+        {extremidad(0.085, 0.8, 0.78, 0.082, "#2b3034", <Pie />)}
         {extremidad(-0.225, 1.22, 0.56, 0.05, ropa)}
         {extremidad(0.225, 1.22, 0.56, 0.05, ropa, children)}
         <mesh position={[0, 1, 0]} scale={[1, 1, 0.72]} castShadow>
@@ -266,6 +266,13 @@ function Persona({ ropa, ruta, avance, children }: {
     </group>
   );
 }
+
+const Pie = () => (
+  <mesh position={[0, -0.745, 0.05]} scale={[1, 0.62, 1.7]} castShadow>
+    <sphereGeometry args={[0.085, 16, 12]} />
+    <meshStandardMaterial color="#17191b" roughness={0.7} />
+  </mesh>
+);
 
 function Extintor() {
   return (
@@ -447,7 +454,7 @@ const DetectorColgado = ({ en, luz }: { en: Vector; luz?: RefLuz }) => (
 function Cable() {
   const rojo = useRef<THREE.Mesh>(null);
   const [gris, activo] = useMemo(() => {
-    const puntos: Vector[] = [[0.5, 2.78, 0.2], [0.5, 2.86, -0.6], [0.5, 2.82, -1.9], [0.7, 2.7, -1.95], [1.9, 2.7, -1.95], [1.9, 2.1, -1.95], [2.1, 2.7, -1.93], [3.6, 2.7, -1.93], [3.6, 2.4, -1.93]];
+    const puntos: Vector[] = [[0.5, 2.78, 0.2], [0.5, 2.86, -0.6], [0.5, 2.82, -1.9], [0.7, 2.7, -1.95], [1.9, 2.7, -1.95], [1.9, 2.1, -1.95], [1.98, 2.1, -1.95], [1.98, 2.7, -1.93], [3.6, 2.7, -1.93], [3.6, 2.4, -1.93]];
     const curva = new THREE.CurvePath<THREE.Vector3>();
     for (let i = 1; i < puntos.length; i++) curva.add(new THREE.LineCurve3(new THREE.Vector3(...puntos[i - 1]), new THREE.Vector3(...puntos[i])));
     return [new THREE.TubeGeometry(curva as unknown as THREE.Curve<THREE.Vector3>, 220, 0.013, 6), new THREE.TubeGeometry(curva as unknown as THREE.Curve<THREE.Vector3>, 220, 0.026, 8)];
@@ -475,7 +482,7 @@ function SirenaQueSuena({ en, escala }: { en: Vector; escala: number }) {
     // Un pulso lento por segundo: los destellos rápidos pueden provocar crisis epilépticas.
     const pulso = 0.5 + 0.5 * Math.sin(t * Math.PI * 2);
     luz.current.emissiveIntensity = acto.alarma * (1.6 + 2.4 * pulso);
-    foco.current.intensity = acto.alarma * (5 + 13 * pulso);
+    foco.current.intensity = acto.alarma * (9 + 20 * pulso);
     ondas.current.visible = acto.alarma > 0.01;
     ondas.current.children.forEach((onda, i, { length }) => {
       const p = (t * 0.5 + i / length) % 1;
@@ -491,7 +498,7 @@ function SirenaQueSuena({ en, escala }: { en: Vector; escala: number }) {
           {[0, 1, 2, 3].map((i) => <group key={i}><Onda color="#e0121c" /></group>)}
         </group>
       </group>
-      <pointLight ref={foco} position={[0, 0, 1]} color="#ff1a14" distance={7} decay={1.5} intensity={0} />
+      <pointLight ref={foco} position={[0, 0, 1]} color="#ff1a14" distance={9} decay={1.5} intensity={0} />
     </group>
   );
 }
@@ -513,11 +520,11 @@ function Instalacion() {
       <sprite position={[0.5, 2.66, 0.45]} scale={0.75} renderOrder={6}>
         <spriteMaterial ref={halo} map={nube} color="#ff1f1a" transparent depthWrite={false} opacity={0} toneMapped={false} />
       </sprite>
-      <DetectorColgado en={[-4.3, 2.98, -0.95]} />
+      <DetectorColgado en={[-3.3, 3.06, -0.95]} />
       <DetectorColgado en={[2.65, TECHO - 0.06, 0.2]} />
       <group position={[1.9, 1.62, FONDO]} scale={0.46}><CentralCableada alarma={alarma} /></group>
       <SirenaQueSuena en={[3.6, 2.12, FONDO]} escala={0.27} />
-      <SirenaQueSuena en={[-4.4, 2.3, FONDO]} escala={0.2} />
+      <SirenaQueSuena en={[-4.4, 1.75, FONDO]} escala={0.2} />
       <group position={[3.6, 1.2, FONDO]} scale={0.2}><Pulsador /></group>
       <Cable />
     </>
@@ -557,7 +564,9 @@ function Camara() {
     const llega = Math.min(1.3, 1.75 * aspecto);
     const ancho = lerp(acto.ancho, cerca, viaja) * (llega / cerca) ** entra;
     // En pantallas anchas y bajas manda la altura, para que la nave no se meta en el texto.
-    const visible = Math.max(ancho, lerp(6.9 * aspecto * Math.min(1, acto.ancho / 14), 0, viaja));
+    // En las pantallas bajas el texto ocupa más: la nave se encoge y baja.
+    const baja720 = size.height < 720;
+    const visible = (baja720 ? lerp(1.22, 1, entra) : 1) * Math.max(ancho, lerp(9.4 * aspecto * Math.min(1, acto.ancho / 15.5), 0, viaja));
     const lejos = visible / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * aspecto);
     const alza = lerp(0.17, 0, entra) + m.sy * 0.025 * (1 - entra);
     const gira = m.sx * -0.07 * (1 - entra) + Math.sin(viaja * Math.PI) * -0.3;
@@ -569,7 +578,7 @@ function Camara() {
     );
     camara.lookAt(punto);
     // La nave va en la parte baja de la pantalla, debajo del texto.
-    const baja = lerp(aspecto > 1 ? 0.235 : 0.2, 0, entra);
+    const baja = lerp(baja720 ? 0.3 : aspecto > 1 ? 0.235 : 0.2, 0, entra);
     camara.setViewOffset(size.width, size.height, 0, -baja * size.height, size.width, size.height);
     camara.updateMatrixWorld();
     if (q > 0)
@@ -587,7 +596,7 @@ function Camara() {
 function Ambiente() {
   const sol = useRef<THREE.Group>(null);
   useFrame(({ scene }) => {
-    const nivel = 1 - 0.55 * acto.alarma;
+    const nivel = 1 - 0.72 * acto.alarma;
     scene.environmentIntensity = 0.75 * nivel;
     sol.current?.traverse((o) => {
       if (o instanceof THREE.DirectionalLight) o.intensity = 2.1 * nivel;

@@ -9,7 +9,7 @@ import { crearHoguera } from "./hoguera";
 import { encenderEmpresa } from "./incendio";
 import { PulsadorGrande } from "./pulsador-cta";
 import { Salvada } from "./salvada";
-import { paso } from "./salvado";
+import { CRUZA, paso } from "./salvado";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -250,7 +250,7 @@ export function Portada() {
           const v = (progress * (end - start)) / innerHeight - 1;
           destino = Math.min(1, Math.max(0, (v - 2.4) / 1.4));
           // Al final ya se ha cruzado la puerta y se está en la historia.
-          quema.current!.dataset.tono = paso.q > 0.8 ? "calma" : destino > 0.8 ? "blanco" : "negro";
+          quema.current!.dataset.tono = paso.q > CRUZA ? "calma" : destino > 0.8 ? "blanco" : "negro";
           // La noche pasa: de las 03:00 a las 08:00, y cada hora se pierde algo más.
           const noche = Math.min(1, Math.max(0, v / 2));
           incendio.current?.poner(noche);
@@ -334,7 +334,7 @@ export function Portada() {
             </div>
           </div>
           <Salvada className={`relative overflow-hidden bg-white ${panel} quema:justify-start! quema:pb-0! quema:lg:pt-[12vh]!`}>
-            <div aria-hidden="true" className="absolute inset-0 hidden bg-linear-to-b from-white from-42% to-white/0 to-60% quema:block" data-velo />
+            <div aria-hidden="true" className="absolute inset-0 hidden bg-linear-to-b from-white from-46% to-white/0 to-58% quema:block [@media(max-height:719px)]:from-58% [@media(max-height:719px)]:to-68%" data-velo />
             <div className="relative flex flex-col gap-7 sm:gap-[5.5vh]">
               <Cabecera titulo="Con protección, ganas tiempo" hora="03:00" nota="Salta el aviso" />
               <Lista datos={con} />
