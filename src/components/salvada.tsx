@@ -104,6 +104,7 @@ export function Salvada({ className, children }: { className: string; children: 
             scrub: 0.5,
             invalidateOnRefresh: true,
             onToggle: ({ isActive }) => contar(historia.time(), isActive),
+            onRefresh: ({ progress, isActive }) => contar(progress * historia.duration(), isActive),
           },
           onUpdate: () => contar(historia.time(), Boolean(historia.scrollTrigger?.isActive)),
         });
@@ -160,7 +161,6 @@ export function Salvada({ className, children }: { className: string; children: 
 
         return () => {
           Object.assign(acto, inicial);
-          paso.q = 0;
           soltarPaso();
           reloj.textContent = "03:00";
           nota.textContent = "Salta el aviso";

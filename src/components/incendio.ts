@@ -7,6 +7,7 @@ export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
   let creado = false;
   let lista = false;
   let visible = false;
+  let tapada = false;
   let fase = quieto ? 1 : 0;
   let tiempo = 40;
   let cuadro = 0;
@@ -41,7 +42,7 @@ export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
 
   const arrancar = () => {
     cancelAnimationFrame(cuadro);
-    if (!visible || !lista || quieto) return;
+    if (!visible || tapada || !lista || quieto) return;
     antes = performance.now();
     cuadro = requestAnimationFrame(pintar);
   };
@@ -77,8 +78,12 @@ export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
   medida.observe(lienzo);
 
   return {
-    poner(nueva: number) {
+    /** Tapada: la hoja ya ha ardido y no hace falta dibujar. */
+    poner(nueva: number, tapa = false) {
       fase = nueva;
+      if (tapa === tapada) return;
+      tapada = tapa;
+      arrancar();
     },
     soltar() {
       clearTimeout(espera);

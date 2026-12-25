@@ -253,7 +253,7 @@ export function Portada() {
           quema.current!.dataset.tono = paso.q > CRUZA ? "calma" : destino > 0.8 ? "blanco" : "negro";
           // La noche pasa: de las 03:00 a las 08:00, y cada hora se pierde algo más.
           const noche = Math.min(1, Math.max(0, v / 2));
-          incendio.current?.poner(noche);
+          incendio.current?.poner(noche, v > 4.2);
           const minutos = Math.round(180 + noche * 300);
           reloj.current!.textContent = `0${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, "0")}`;
           reloj.current!.style.color = `color-mix(in srgb, #ff4a2e ${Math.round(noche * 100)}%, #fff)`;

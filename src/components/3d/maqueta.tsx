@@ -6,7 +6,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "
 import * as THREE from "three";
 import { abrirPaso, acto, paso, suave } from "../salvado";
 import { CentralCableada, Detector, Onda, Pulsador, Sirena } from "./equipos";
+import { useALaVista } from "./a-la-vista";
 import { Estudio } from "./estudio";
+import { Preparar } from "./preparar";
 
 type Vector = [number, number, number];
 const { lerp } = THREE.MathUtils;
@@ -605,30 +607,10 @@ function Ambiente() {
   return <group ref={sol}><Estudio sombra={7.5} /></group>;
 }
 
-function Preparar({ alListo }: { alListo: () => void }) {
-  const cuadros = useRef(0);
-  useFrame(({ gl, scene, camera }) => {
-    if (++cuadros.current !== 3) return;
-    const mostrar = () => {
-      const grupo = scene.getObjectByName("maqueta");
-      if (grupo) grupo.visible = true;
-      requestAnimationFrame(() => alListo());
-    };
-    // Compila sin parar la página y solo entonces se enseña.
-    gl.compileAsync(scene, camera).then(mostrar, mostrar);
-  });
-  return null;
-}
-
 export default function Maqueta({ alListo }: { alListo: () => void }) {
   const caja = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
   const [preparada, setPreparada] = useState(false);
-  useEffect(() => {
-    const observador = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
-    if (caja.current) observador.observe(caja.current);
-    return () => observador.disconnect();
-  }, []);
+  const visible = useALaVista(caja, 2);
   return (
     <div ref={caja} className="absolute inset-0">
       <Canvas
@@ -655,6 +637,7 @@ export default function Maqueta({ alListo }: { alListo: () => void }) {
           </mesh>
         </group>
         <Preparar
+          grupo="maqueta"
           alListo={() => {
             setPreparada(true);
             alListo();

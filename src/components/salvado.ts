@@ -16,8 +16,11 @@ export const acto = {
   chorro: 0,
 };
 
-/** Paso a la sección siguiente por la puerta de salida: 0 dentro de la nave, 1 al otro lado. */
-export const paso = { q: 0 };
+/**
+ * Paso a la sección siguiente por la puerta de salida: q va de 0 (dentro de la nave) a 1 (al otro lado).
+ * Etapa: 0 antes, 1 cruzando, 2 después y -1 si no hay paso.
+ */
+export const paso = { q: 0, etapa: -1 };
 
 /** A partir de aquí la cabecera ya está sobre la sección siguiente. */
 export const CRUZA = 0.86;
@@ -32,6 +35,11 @@ let ultimo = "";
 /** Enseña la sección siguiente solo a través del hueco de la puerta. Sin 3D, entra por la derecha. */
 export function abrirPaso(puerta: [number, number][] | null) {
   const { q } = paso;
+  const etapa = q <= 0 ? 0 : q < 0.97 ? 1 : 2;
+  if (etapa !== paso.etapa) {
+    paso.etapa = etapa;
+    dispatchEvent(new Event("paso"));
+  }
   let recorte = "none";
   if (q < 0.96) {
     const x = innerWidth * (1 - suave(0, 0.94, q));
@@ -56,6 +64,8 @@ export function abrirPaso(puerta: [number, number][] | null) {
 
 export function soltarPaso() {
   ultimo = "";
+  Object.assign(paso, { q: 0, etapa: -1 });
+  dispatchEvent(new Event("paso"));
   for (const capa of document.querySelectorAll<HTMLElement>("[data-paso], [data-dentro]"))
     for (const regla of ["visibility", "clip-path", "opacity", "transform"]) capa.style.removeProperty(regla);
 }

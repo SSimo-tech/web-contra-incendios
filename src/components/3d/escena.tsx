@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { guion, llegada, momento, tramo } from "../guion";
 import { Central, CentralCableada, Detector, Movil, Onda, Pulsador, Sirena } from "./equipos";
+import { useALaVista } from "./a-la-vista";
 import { Estudio } from "./estudio";
+import { Preparar } from "./preparar";
 
 type Vector = [number, number, number];
 type Material = THREE.MeshStandardMaterial;
@@ -265,68 +267,12 @@ function ConRaton({ children }: { children: ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-/**
- * Prepara los equipos mientras el lienzo aún no se ve: compila en segundo plano y luego dibuja
- * un material por fotograma. Todo de golpe daría un tirón al bajar por la página.
- */
-function Preparar({ alListo }: { alListo: () => void }) {
-  const cuadros = useRef(0);
-  const cola = useRef<THREE.Object3D[] | null>(null);
-  const fin = useRef(false);
-  useFrame(({ gl, scene, camera }) => {
-    const grupo = scene.getObjectByName("equipos");
-    if (fin.current || !grupo) return;
-    // Los primeros fotogramas crean los reflejos del estudio, de los que dependen los materiales.
-    if (++cuadros.current === 4) {
-      const vistos = new Set<unknown>();
-      const pendientes: THREE.Object3D[] = [];
-      grupo.traverse((o) => {
-        const { material } = o as THREE.Mesh;
-        if (!material || vistos.has(material)) return;
-        vistos.add(material);
-        pendientes.push(o);
-      });
-      const seguir = () => {
-        cola.current = pendientes;
-      };
-      gl.compileAsync(scene, camera).then(seguir, seguir);
-    }
-    if (!cola.current) return;
-    const turno = cola.current.shift();
-    if (!turno) {
-      fin.current = true;
-      grupo.visible = true;
-      alListo();
-      return;
-    }
-    const antes: [THREE.Object3D, boolean, boolean, number][] = [];
-    grupo.traverse((o) => {
-      antes.push([o, o.visible, o.frustumCulled, o.layers.mask]);
-      o.visible = true;
-      if (o === turno) o.frustumCulled = false;
-      else o.layers.set(31);
-    });
-    gl.render(scene, camera);
-    for (const [o, visible, recorta, capas] of antes) {
-      o.visible = visible;
-      o.frustumCulled = recorta;
-      o.layers.mask = capas;
-    }
-  });
-  return null;
-}
-
 export default function Escena({ alListo }: { alListo: () => void }) {
   const caja = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
   const [preparada, setPreparada] = useState(false);
 
   // Fuera de pantalla no se dibuja, para no gastar batería.
-  useEffect(() => {
-    const observador = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
-    if (caja.current) observador.observe(caja.current);
-    return () => observador.disconnect();
-  }, []);
+  const visible = useALaVista(caja, 0);
 
   return (
     <div ref={caja} className="absolute inset-0">
@@ -350,6 +296,7 @@ export default function Escena({ alListo }: { alListo: () => void }) {
         </ConRaton>
         </group>
         <Preparar
+          grupo="equipos"
           alListo={() => {
             setPreparada(true);
             alListo();
