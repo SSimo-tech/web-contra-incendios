@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
-// Fuego que sigue al ratón. Cada punto de una textura guarda calor y velocidad: el ratón
-// deja calor, el calor empuja hacia arriba, el aire lo retuerce y se va enfriando.
+// Fuego que sigue al ratón. Cada punto de una textura guarda calor, combustible y velocidad:
+// el ratón deja combustible en su camino, que arde un momento; su calor sube, el aire lo
+// retuerce en lenguas y se va enfriando.
 
 const VERTICE = `#version 300 es
 void main() {
@@ -46,27 +47,32 @@ void main() {
   vec2 uv = gl_FragCoord.xy / tamano;
   vec2 p = vec2(uv.x * proporcion, uv.y);
 
+  // Corriente de aire: siempre sube y serpentea, aunque aún no haya fuego en este punto.
+  vec2 aire = vec2(0, 0.3) + remolino(p * 6.0 - vec2(0, tiempo * 1.7)) * 0.07 + remolino(p * 15.0 - vec2(3, tiempo * 4.0)) * 0.055;
+
   // Lo que hay aquí ahora viene de donde estaba hace un instante.
-  vec2 v = texture(estado, uv).zw;
+  vec2 v = texture(estado, uv).zw + aire;
   vec4 s = texture(estado, uv - dt * v / vec2(proporcion, 1.0));
   float calor = s.x;
-  vec2 vel = s.zw * exp(-dt * 3.0);
+  vec2 vel = s.zw * exp(-dt * 3.5);
 
-  vel.y += dt * calor * 1.9;
-  vel += dt * calor * (remolino(p * 9.0 - vec2(0, tiempo * 2.2)) * 1.0 + remolino(p * 22.0 - vec2(3, tiempo * 4.0)) * 0.45);
+  vel.y += dt * calor * 1.5;
 
-  calor = max(0.0, calor * exp(-dt * 1.1) - dt * (0.45 + 1.1 * nubes(p * 14.0 - vec2(0, tiempo * 2.6))));
+  calor = max(0.0, calor * exp(-dt * 1.2) - dt * (0.35 + 4.2 * pow(nubes(p * vec2(24, 9) - vec2(0, tiempo * 3.6)), 2.0)));
+  float combustible = max(0.0, texture(estado, uv).y * exp(-dt * 2.6) - dt * 0.12);
 
   if (fuerza > 0.0) {
     vec2 tramo = hasta - desde;
     float t = clamp(dot(p - desde, tramo) / max(dot(tramo, tramo), 1e-8), 0.0, 1.0);
-    float d = length(p - desde - tramo * t) / 0.021;
+    float d = length(p - desde - tramo * t) / 0.019;
     float foco = exp(-d * d);
-    float viva = 0.55 + 0.75 * nubes(p * 26.0 - vec2(0, tiempo * 5.0));
-    calor = max(calor, foco * viva * fuerza);
-    vel += empuje * foco * 0.09;
+    combustible = max(combustible, foco * fuerza);
+    vel += empuje * foco * 0.02;
   }
-  salida = vec4(calor, 0.0, vel);
+  // La base no arde por igual: por eso las lenguas nacen separadas y cambian de sitio.
+  float viva = smoothstep(0.22, 0.72, nubes(vec2(p.x * 30.0, p.y * 14.0 - tiempo * 4.2)));
+  calor = max(calor, combustible * (0.35 + 0.95 * viva));
+  salida = vec4(calor, combustible, vel);
 }`;
 
 const PINTAR = `${RUIDO}
@@ -86,7 +92,15 @@ void main() {
   color = mix(color, vec3(1.0, 0.66, 0.13), smoothstep(0.22, 0.52, calor));
   color = mix(color, vec3(1.0, 0.93, 0.66), smoothstep(0.5, 0.95, calor));
   float alfa = smoothstep(0.015, 0.42, calor) * 0.88;
-  salida = vec4(color * alfa, alfa);
+
+  // Resplandor: el calor de alrededor, difuminado.
+  float cerca = 0.0;
+  for (int i = 0; i < 16; i++) {
+    float r = sqrt((float(i) + 0.5) / 16.0) * 0.06, a = float(i) * 2.39996;
+    cerca += min(1.0, texture(estado, uv + vec2(cos(a) / proporcion, sin(a)) * r).x);
+  }
+  float brillo = smoothstep(0.0, 0.7, cerca / 16.0) * 0.3 * (1.0 - alfa);
+  salida = vec4(color * alfa + vec3(1.0, 0.5, 0.12) * brillo, alfa + brillo);
 }`;
 
 function crearFuego(lienzo: HTMLCanvasElement) {
@@ -211,7 +225,7 @@ function encender(caja: HTMLElement) {
     const desde = previo ?? hasta;
     const velocidad = Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / dt;
     // Crece con el movimiento y se apaga poco a poco al parar.
-    const objetivo = raton ? Math.min(1, velocidad * 2.2) : 0;
+    const objetivo = raton ? velocidad > 0.01 ? Math.min(1, 0.45 + velocidad * 1.6) : 0 : 0;
     fuerza += (objetivo - fuerza) * (1 - Math.exp(-dt * (objetivo > fuerza ? 14 : 5)));
     fuego.avanzar(dt, (ahora / 1000) % 600, desde, hasta, raton && fuerza > 0.02 ? fuerza : 0);
     previo = raton;
