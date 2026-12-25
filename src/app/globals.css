@@ -20,6 +20,13 @@
   }
 }
 
+/* La hoja que arde necesita además que el contenido quepa en la pantalla. */
+@custom-variant quema {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 560px) {
+    @slot;
+  }
+}
+
 :root {
   color-scheme: light;
 }
@@ -52,6 +59,10 @@ body {
 }
 html[data-tono="blanco"] .cabecera {
   --barra: #fff;
+}
+html[data-tono="negro"] .cabecera {
+  --barra: var(--color-carbon);
+  --letra: #fff;
 }
 html[data-tono="rojo"] .cabecera,
 html[data-tono="alarma"] .cabecera {

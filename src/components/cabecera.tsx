@@ -28,6 +28,9 @@ export function Cabecera() {
         <Link href="#servicios" className={`hidden md:flex ${enlace}`}>
           Equipos
         </Link>
+        <Link href="#por-que" className={`hidden md:flex ${enlace}`}>
+          Por qué
+        </Link>
         <Link href="#plano" className={`hidden md:flex ${enlace}`}>
           Tu espacio
         </Link>
