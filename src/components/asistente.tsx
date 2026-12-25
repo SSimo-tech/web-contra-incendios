@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogoWhatsApp } from "./iconos";
 import { abrirLlamada } from "./llamada";
 import { responder, saludo, sugerencias, type Accion, type Respuesta } from "./respuestas";
@@ -33,6 +33,7 @@ export function Asistente() {
   const lanzador = useRef<HTMLButtonElement>(null);
   const espera = useRef(0);
   const enInicio = usePathname() === "/";
+  const router = useRouter();
 
   useEffect(() => {
     lista.current?.scrollTo({ top: lista.current.scrollHeight });
@@ -67,7 +68,7 @@ export function Asistente() {
       return abrirLlamada();
     }
     if (accion === "whatsapp") return void window.open(enlaceWhatsApp(hola), "_blank", "noopener");
-    if (!enInicio) return void (location.href = `./#${accion}`);
+    if (!enInicio) return router.push(`/#${accion}`);
     // En el móvil el chat tapa la página: se aparta para dejar ver la sección.
     if (innerWidth < 640) setAbierto(false);
     document.getElementById(accion)?.scrollIntoView();

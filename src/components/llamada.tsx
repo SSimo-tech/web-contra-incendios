@@ -183,18 +183,19 @@ export function Llamada() {
           <i key={i} style={{ "--a": `${i * 25.7 + (i % 3) * 9}deg`, "--l": `${19 + ((i * 7) % 5) * 5}rem`, "--t": `${(i % 5) * 90}ms` } as React.CSSProperties} />
         ))}
       </span>
-      <div ref={hoja} className="relative grid max-h-[92svh] overflow-y-auto overscroll-contain bg-white md:grid-cols-[1fr_1.05fr]">
-        <div className="relative flex items-center gap-5 overflow-hidden bg-senal p-5 pr-16 text-white md:flex-col md:items-start md:justify-between md:gap-10 md:p-10">
+      <div ref={hoja} className="relative">
+      <div className="grid max-h-[92svh] overflow-y-auto overscroll-contain bg-white md:grid-cols-[1fr_1.05fr]">
+        <div className="relative flex items-center gap-5 overflow-hidden bg-senal px-5 py-4 pr-16 text-white md:flex-col md:items-start md:justify-between md:gap-10 md:p-10">
           <span className={`relative ${enviado ? "" : "suena"}`}>
             <span aria-hidden="true" className="onda-timbre" />
             <span aria-hidden="true" className="onda-timbre [animation-delay:0.9s]" />
-            <TelefonoAntiguo className="relative size-18 md:size-44" />
+            <TelefonoAntiguo className="relative size-16 md:size-44" />
           </span>
           <h2
             ref={titulo}
             id="titulo-llamada"
             tabIndex={-1}
-            className="rotulo text-[1.65rem] outline-none md:text-[clamp(2.6rem,4.4vw,3.6rem)]"
+            className="rotulo text-[min(1.65rem,6.2vw)] outline-none md:text-[clamp(2.6rem,4.4vw,3.6rem)]"
           >
             {enviado ? "Hecho. Te llamamos" : "Que suene el teléfono, no la alarma"}
           </h2>
@@ -218,7 +219,7 @@ export function Llamada() {
                   No rellenes esto <input name="web" tabIndex={-1} autoComplete="off" />
                 </label>
               </p>
-              <p className="text-pretty text-lg leading-snug">Déjanos tus datos y te llamamos para ver qué necesita tu negocio.</p>
+              <p className="text-pretty text-lg leading-snug max-md:[@media(max-height:700px)]:hidden">Déjanos tus datos y te llamamos para ver qué necesita tu negocio.</p>
               <div className="mt-4 grid gap-3 md:mt-6 md:gap-4">
                 <label className="font-semibold">
                   Teléfono
@@ -238,7 +239,7 @@ export function Llamada() {
                 </label>
                 <fieldset>
                   <legend className="font-semibold">¿Cuándo te viene bien?</legend>
-                  <div className="mt-1 flex flex-wrap gap-x-5">
+                  <div className="mt-1 flex flex-wrap gap-x-4">
                     {franjas.map((franja) => (
                       <label key={franja} className="flex min-h-11 cursor-pointer items-center gap-2">
                         <input type="radio" name="franja" value={franja} defaultChecked={franja === "Me da igual"} className="size-5 accent-senal" />
@@ -272,6 +273,7 @@ export function Llamada() {
             </form>
           )}
         </div>
+      </div>
         <button
           type="button"
           onClick={() => cerrar.current()}

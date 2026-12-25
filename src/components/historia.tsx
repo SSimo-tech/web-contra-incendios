@@ -137,7 +137,7 @@ export function Historia() {
       id="historia"
       data-tono="calma"
       aria-labelledby="titular"
-      className="relative grid bg-carbon text-white *:col-start-1 *:row-start-1"
+      className="relative grid overflow-x-clip bg-carbon text-white *:col-start-1 *:row-start-1"
     >
       {/* Fondo que se inunda de rojo */}
       <div aria-hidden="true" className="hidden historia:block">
