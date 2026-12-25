@@ -2,7 +2,7 @@
 
 // La empresa como maqueta abierta. El scroll (GSAP) mueve los valores de "acto" y aquí se dibujan.
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import * as THREE from "three";
 import { abrirPaso, acto, paso, suave } from "../salvado";
 import { CentralCableada, Detector, Onda, Pulsador, Sirena } from "./equipos";
@@ -607,6 +607,21 @@ function Ambiente() {
   return <group ref={sol}><Estudio sombra={7.5} /></group>;
 }
 
+// Con memo, pausar el lienzo no obliga a repasar todas las piezas.
+const Contenido = memo(function Contenido() {
+  return (
+    <>
+      <Edificio />
+      <Muebles />
+      <Ruta />
+      <Instalacion />
+      <Gente />
+      <Llama />
+      <Nubes />
+    </>
+  );
+});
+
 export default function Maqueta({ alListo }: { alListo: () => void }) {
   const caja = useRef<HTMLDivElement>(null);
   const [preparada, setPreparada] = useState(false);
@@ -624,13 +639,7 @@ export default function Maqueta({ alListo }: { alListo: () => void }) {
         <Camara />
         <Ambiente />
         <group name="maqueta" visible={false}>
-          <Edificio />
-          <Muebles />
-          <Ruta />
-          <Instalacion />
-          <Gente />
-          <Llama />
-          <Nubes />
+          <Contenido />
           <mesh position={[0, -0.225, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[60, 40]} />
             <shadowMaterial opacity={0.16} />
