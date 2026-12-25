@@ -39,8 +39,9 @@ export function Contacto() {
 
 export function Pie() {
   return (
+    // El margen inferior deja sitio a la etiqueta que Netlify pone en la esquina.
     <footer className="bg-carbon text-white">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-8 sm:px-10">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 pt-8 pb-24 sm:px-10">
         <Marca />
         <p>Instalación y mantenimiento de equipos contra incendios</p>
         <nav aria-label="Información legal" className="flex flex-wrap gap-x-6">

@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import dynamic from "next/dynamic";
 import Image, { type StaticImageData } from "next/image";
+import Link from "next/link";
 import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import centralCableada from "@/imagenes/central-cableada.webp";
 import central from "@/imagenes/central.webp";
@@ -149,18 +150,18 @@ export function Historia() {
               Instalamos y mantenemos sistemas de detección de incendios para naves, locales y edificios.
             </p>
             <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-              <a
+              <Link
                 href="#presupuesto"
                 className="flex min-h-14 items-center bg-senal px-7 text-lg font-bold text-white transition-colors hover:bg-carbon focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-carbon"
               >
                 Pedir presupuesto
-              </a>
-              <a
+              </Link>
+              <Link
                 href="#servicios"
                 className="flex min-h-14 items-center text-lg font-semibold underline decoration-2 underline-offset-6 hover:decoration-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-carbon"
               >
                 Ver cómo funciona
-              </a>
+              </Link>
             </div>
             <Image
               src={conjunto}
@@ -176,7 +177,7 @@ export function Historia() {
             <li key={titulo} data-acto className="paso px-5 py-12 sm:px-10 historia:h-[170svh] historia:py-0">
               <div
                 data-texto
-                className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:historia:flex historia:sticky historia:top-0 historia:h-svh historia:justify-end historia:pb-12 lg:historia:justify-center lg:historia:pb-0"
+                className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:historia:flex historia:sticky historia:top-0 historia:h-svh historia:justify-end historia:pb-22 lg:historia:justify-center lg:historia:pb-0"
               >
                 <Image
                   src={foto}
