@@ -45,37 +45,56 @@ body {
   text-wrap: balance;
 }
 
-/* Cabecera: cambia con la sección que tiene debajo. */
+/* Cabecera: cambia con la sección que tiene debajo. La portada es negra. */
 .cabecera {
-  --barra: var(--color-chapa);
-  --letra: var(--color-carbon);
-  --boton: var(--color-senal);
-  --boton-letra: #fff;
+  --barra: var(--color-carbon);
+  --letra: #fff;
   background: var(--barra);
   color: var(--letra);
   transition:
     background-color 0.25s,
     color 0.25s;
 }
+html[data-tono="calma"] .cabecera {
+  --barra: var(--color-chapa);
+  --letra: var(--color-carbon);
+}
 html[data-tono="blanco"] .cabecera {
   --barra: #fff;
-}
-html[data-tono="negro"] .cabecera {
-  --barra: var(--color-carbon);
-  --letra: #fff;
+  --letra: var(--color-carbon);
 }
 html[data-tono="rojo"] .cabecera,
 html[data-tono="alarma"] .cabecera {
   --barra: var(--color-senal);
-  --letra: #fff;
-  --boton: #fff;
-  --boton-letra: var(--color-senal-oscuro);
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  html:not([data-tono]) .cabecera,
   html[data-tono="calma"] .cabecera,
   html[data-tono="alarma"] .cabecera {
     background: transparent;
+  }
+}
+
+/* Ondas lentas que salen del pulsador, como las de la sirena. */
+.onda-cta {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ff4a3d;
+  border-radius: 13%;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .onda-cta {
+    animation: onda-cta 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  }
+}
+@keyframes onda-cta {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.42);
+    opacity: 0;
   }
 }
 

@@ -1,4 +1,4 @@
-// Guion de la historia. La unidad es una pantalla de scroll: la portada ocupa la primera
+// Guion de la historia. La unidad es una pantalla de scroll: el titular ocupa la primera
 // y cada equipo dura LARGO pantallas (debe coincidir con la altura de cada paso).
 export const LARGO = 1.7;
 

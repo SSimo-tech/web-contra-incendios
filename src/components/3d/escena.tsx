@@ -116,7 +116,7 @@ function Humo() {
   );
 }
 
-/** El detector abre la página y es también el primer equipo. Se ve desde abajo, como en el techo. */
+/** El detector abre la historia y es también el primer equipo. Se ve desde abajo, como en el techo. */
 function ActoDetector() {
   const sitio = useRef<THREE.Group>(null);
   const cuerpo = useRef<THREE.Group>(null);

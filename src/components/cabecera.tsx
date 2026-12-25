@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 import { empresa } from "@/config/empresa";
+import { Ancla } from "./ancla";
 import { Marca } from "./marca";
+import { PulsadorMenu } from "./pulsador-cta";
 import { actualizarTono } from "./tono";
 
 const enlace =
@@ -20,33 +21,29 @@ export function Cabecera() {
   }, []);
 
   return (
-    <header className="cabecera fixed inset-x-0 top-0 z-20 flex h-18 items-center justify-between gap-4 px-5 sm:px-10">
-      <Link href="#inicio" className="focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-current">
-        <Marca />
-      </Link>
-      <nav aria-label="Principal" className="flex items-center gap-8">
-        <Link href="#servicios" className={`hidden md:flex ${enlace}`}>
+    <header className="cabecera fixed inset-x-0 top-0 z-20 grid h-18 grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 sm:px-10">
+      <nav aria-label="Principal" className="flex items-center gap-7">
+        <Ancla href="#servicios" className={`hidden md:flex ${enlace}`}>
           Equipos
-        </Link>
-        <Link href="#por-que" className={`hidden md:flex ${enlace}`}>
-          Por qué
-        </Link>
-        <Link href="#plano" className={`hidden md:flex ${enlace}`}>
+        </Ancla>
+        <Ancla href="#plano" className={`hidden md:flex ${enlace}`}>
           Tu espacio
-        </Link>
+        </Ancla>
+        <Ancla href="#dudas" className={`hidden lg:flex ${enlace}`}>
+          Dudas
+        </Ancla>
         {empresa.telefono && (
-          <a href={`tel:${empresa.telefono.replace(/\s/g, "")}`} className={`hidden sm:flex ${enlace}`}>
+          <a href={`tel:${empresa.telefono.replace(/\s/g, "")}`} className={`hidden xl:flex ${enlace}`}>
             {empresa.telefono}
           </a>
         )}
-        <Link
-          href="#presupuesto"
-          className="flex min-h-11 items-center whitespace-nowrap bg-(--boton) px-5 font-bold text-(--boton-letra) transition-colors hover:bg-carbon hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current"
-        >
-          <span className="sm:hidden">Presupuesto</span>
-          <span className="hidden sm:inline">Pedir presupuesto</span>
-        </Link>
       </nav>
+      <Ancla href="#inicio" className="focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-current">
+        <Marca />
+      </Ancla>
+      <div className="justify-self-end">
+        <PulsadorMenu />
+      </div>
     </header>
   );
 }

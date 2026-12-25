@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRef } from "react";
 import { crearBorde, PUNTOS } from "./fuego-borde";
+import { PulsadorGrande } from "./pulsador-cta";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -23,13 +24,6 @@ const con = [
   ["Tu gente sale antes", "Las sirenas avisan a todos a la vez."],
   ["Se actúa a tiempo", "Un fuego pequeño se controla mejor que uno grande."],
   ["Tienes los equipos al día", "Instalados, revisados y listos para cuando hagan falta."],
-];
-
-const peros = [
-  ["Cuesta dinero", "Sí. Por eso el presupuesto es a medida y solo lleva los equipos que hacen falta."],
-  ["Hay que instalarlo", "Con equipos vía radio se evita buena parte del cableado."],
-  ["Pide mantenimiento", "Un equipo sin revisar puede fallar. De cuidarlos nos encargamos nosotros."],
-  ["Puede haber falsas alarmas", "Elegir bien cada detector, ponerlo en su sitio y revisarlo ayuda a evitarlas."],
 ];
 
 function Lista({ datos }: { datos: string[][] }) {
@@ -59,11 +53,13 @@ const panel =
   "flex flex-col justify-center gap-8 px-5 pt-24 pb-20 sm:gap-14 sm:px-10 quema:absolute quema:inset-0";
 const rotulo = "rotulo max-w-[8.6em] text-[min(9.4vw,2.7rem)] lg:text-[clamp(2.9rem,min(6.6vw,11vh),7.5rem)]";
 
-export function PorQue() {
+/** Portada: el fuego ya está encendido al entrar. Al bajar, la página arde y descubre los beneficios. */
+export function Portada() {
   const caja = useRef<HTMLDivElement>(null);
   const quema = useRef<HTMLElement>(null);
   const papel = useRef<HTMLDivElement>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
+  const hoguera = useRef<HTMLCanvasElement>(null);
 
   useGSAP(
     () => {
@@ -79,12 +75,32 @@ export function PorQue() {
             duration: 4,
             stagger: 1,
           });
-        gsap.utils.toArray<HTMLElement>("[data-pero]").forEach((fila) => {
-          gsap
-            .timeline({ scrollTrigger: { trigger: fila, start: "top 88%", end: "top 50%", scrub: 0.4 } })
-            .from(fila.querySelector("[data-linea]"), { scaleX: 0, ease: "none", duration: 1 })
-            .from(fila.querySelector("h3"), { fontStretch: "62%", ease: "power2.out", duration: 1 }, 0);
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const borde = crearBorde(hoguera.current!);
+        if (!borde) return;
+        const alturas = new Float32Array(PUNTOS);
+        const inicio = performance.now();
+        let cuadro = 0;
+        const pintar = (ahora: number) => {
+          const t = ahora / 1000;
+          for (let i = 0; i < PUNTOS; i++) {
+            const x = i / (PUNTOS - 1);
+            alturas[i] = 0.1 + onda(x * 3 + t * 0.12) * 0.13 + onda(x * 12 - t * 0.2 + 30) * 0.03;
+          }
+          borde.pintar(alturas, t, Math.min(1, Math.max(0, (ahora - inicio) / 900)));
+          cuadro = requestAnimationFrame(pintar);
+        };
+        const observador = new IntersectionObserver(([e]) => {
+          cancelAnimationFrame(cuadro);
+          if (e.isIntersecting) cuadro = requestAnimationFrame(pintar);
         });
+        observador.observe(hoguera.current!);
+        return () => {
+          observador.disconnect();
+          cancelAnimationFrame(cuadro);
+        };
       });
 
       // La misma condición que la variante "quema" de globals.css.
@@ -146,11 +162,22 @@ export function PorQue() {
 
   return (
     <div ref={caja}>
-      <section id="por-que" data-tono="negro" className="bg-carbon px-5 pt-32 pb-28 text-white sm:px-10 lg:pt-44 lg:pb-48">
-        <h2 className="rotulo max-w-[7em] text-[clamp(3.2rem,9.4vw,11rem)]">El fuego no espera a que abras</h2>
+      <section id="inicio" data-tono="negro" className="bg-carbon text-white">
+        <div className="relative flex min-h-svh flex-col justify-start gap-7 overflow-hidden px-5 pt-28 pb-52 sm:px-10 lg:justify-center lg:gap-12 lg:pt-18 lg:pb-[24vh]">
+          <canvas ref={hoguera} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full lg:h-[56%]" />
+          <h1 className="rotulo relative max-w-[8.6em] text-[clamp(2.9rem,min(8.5vw,18vh),11.5rem)] lg:max-w-none">
+            El fuego no espera a que abras
+          </h1>
+          <div className="relative flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-20">
+          <p className="max-w-[31rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">
+            Instalamos y mantenemos sistemas de detección de incendios para naves, locales y edificios.
+          </p>
+          <PulsadorGrande />
+          </div>
+        </div>
         <p
           data-manifiesto
-          className="mt-16 text-pretty text-[clamp(1.8rem,4.2vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.03em] lg:mt-28 lg:ml-[18%]"
+          className="px-5 pt-12 pb-28 text-pretty text-[clamp(1.8rem,4.2vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.03em] sm:px-10 lg:pt-24 lg:pb-48 lg:pl-[20%]"
         >
           {manifiesto.split(" ").map((palabra, i) => (
             <span key={i}>
@@ -172,22 +199,6 @@ export function PorQue() {
           </div>
           <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none absolute inset-0 z-2 hidden size-full quema:block" />
         </div>
-      </section>
-
-      <section data-tono="blanco" className="bg-white px-5 pt-28 pb-16 sm:px-10 lg:pt-40 lg:pb-24">
-        <h2 className={rotulo}>¿Y los inconvenientes?</h2>
-        <p className="mt-7 max-w-[31rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">
-          También los hay. Mejor que los sepas por nosotros.
-        </p>
-        <ul className="mt-14 lg:mt-24">
-          {peros.map(([titulo, texto]) => (
-            <li key={titulo} data-pero className="relative grid items-baseline gap-x-10 gap-y-2 py-7 lg:grid-cols-[1.5fr_1fr] lg:py-9">
-              <span data-linea aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 origin-left bg-carbon" />
-              <h3 className="text-[clamp(1.8rem,4vw,4rem)] font-extrabold leading-none tracking-[-0.04em]">{titulo}</h3>
-              <p className="max-w-[30rem] text-pretty text-lg leading-snug">{texto}</p>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );

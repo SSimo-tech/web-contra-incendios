@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import dynamic from "next/dynamic";
 import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
 import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import centralCableada from "@/imagenes/central-cableada.webp";
 import central from "@/imagenes/central.webp";
@@ -86,7 +85,7 @@ export function Historia() {
     () => {
       gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
         const caja = seccion.current!;
-        const rotuloSirena = caja.querySelector<HTMLElement>("li:nth-child(4) h2")!;
+        const rotuloSirena = caja.querySelector<HTMLElement>("li:nth-child(4) h3")!;
 
         const mover = () => {
           const pantalla = caja.querySelector("li")!.offsetHeight / LARGO;
@@ -124,7 +123,7 @@ export function Historia() {
   return (
     <section
       ref={seccion}
-      id="inicio"
+      id="historia"
       data-tono="calma"
       aria-labelledby="titular"
       className="relative grid bg-chapa *:col-start-1 *:row-start-1"
@@ -138,31 +137,17 @@ export function Historia() {
       </div>
 
       <div className="relative min-w-0">
-        <div data-acto className="px-5 sm:px-10 historia:h-svh">
+        <div data-acto className="px-5 sm:px-10 lg:min-h-[46vw] historia:h-svh lg:historia:min-h-0">
           <div
             data-texto
             className="flex flex-col gap-8 pt-24 pb-10 historia:h-full historia:justify-end lg:historia:justify-center lg:historia:pb-0"
           >
-            <h1 id="titular" className="rotulo max-w-[7em] text-[clamp(3.2rem,7vw,8.5rem)]">
+            <h2 id="titular" className="rotulo max-w-[7em] text-[clamp(3.2rem,7vw,8.5rem)]">
               Si hay humo, te enteras
-            </h1>
+            </h2>
             <p className="max-w-[31rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">
-              Instalamos y mantenemos sistemas de detección de incendios para naves, locales y edificios.
+              Así trabaja un sistema de detección, desde el primer humo hasta el aviso en tu móvil.
             </p>
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-              <Link
-                href="#presupuesto"
-                className="flex min-h-14 items-center bg-senal px-7 text-lg font-bold text-white transition-colors hover:bg-carbon focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-carbon"
-              >
-                Pedir presupuesto
-              </Link>
-              <Link
-                href="#servicios"
-                className="flex min-h-14 items-center text-lg font-semibold underline decoration-2 underline-offset-6 hover:decoration-4 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-carbon"
-              >
-                Ver cómo funciona
-              </Link>
-            </div>
             <Image
               src={conjunto}
               alt="Central de incendios, central vía radio, sirena, detector de humo y pulsador de alarma"
@@ -185,7 +170,7 @@ export function Historia() {
                   sizes="(min-width: 1024px) 40vw, 80vw"
                   className={`aspect-square w-full max-w-xs lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-md lg:justify-self-center historia:absolute historia:top-24 historia:right-[10%] historia:w-[80%] lg:historia:top-1/2 lg:historia:right-10 lg:historia:w-[40vw] lg:historia:max-w-none lg:historia:-translate-y-1/2 ${imagen}`}
                 />
-                <h2 className="rotulo self-end max-lg:self-start lg:historia:self-start max-w-[6.5em] text-[clamp(2.9rem,6.6vw,7.5rem)]">{titulo}</h2>
+                <h3 className="rotulo self-end max-lg:self-start lg:historia:self-start max-w-[6.5em] text-[clamp(2.9rem,6.6vw,7.5rem)]">{titulo}</h3>
                 <p className="max-w-[27rem] text-pretty text-lg leading-normal sm:text-xl sm:leading-normal">{texto}</p>
               </div>
             </li>

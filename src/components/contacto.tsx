@@ -11,7 +11,7 @@ const pasos = [
 
 export function Contacto() {
   return (
-    <section id="presupuesto" data-tono="rojo" className="scroll-mt-0 bg-senal text-white">
+    <section id="presupuesto" tabIndex={-1} data-tono="rojo" className="outline-none scroll-mt-0 bg-senal text-white">
       <div className="grid gap-12 px-5 pt-28 pb-16 sm:px-10 lg:grid-cols-[1fr_30rem] lg:gap-20 lg:pt-32 lg:pb-24">
         <div>
           <h2 className="rotulo max-w-[7em] text-[clamp(2.9rem,6.6vw,7.5rem)]">
