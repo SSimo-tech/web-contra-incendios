@@ -1,7 +1,7 @@
 import { SUELO } from "./empresa-dibujada";
 
-// Fuego de la portada y, con EDIFICIO, el de la empresa que arde detrás del reloj. Es una simulación de fluidos: el calor nace abajo, sube porque pesa
-// menos, arrastra el aire y se enrosca. La presión impide que el aire se comprima, y de ahí
+// Fuego de la portada y, con EDIFICIO, el de la empresa que arde detrás del reloj.
+// Es una simulación de fluidos: el calor nace abajo, sube porque pesa menos, arrastra el aire y se enrosca. La presión impide que el aire se comprima, y de ahí
 // salen las lenguas, los remolinos y las llamas que se sueltan.
 
 const VERTICE = `#version 300 es
@@ -69,7 +69,12 @@ void main() {
   v += soplo * exp(-dot(d, d) / 0.006);
   vec2 e = (p - vec2(frente() * proporcion, 0.07)) * vec2(1.0, 1.6);
   v += dt * chorro * vec2(20.0, 5.0) * exp(-dot(e, e) / 0.012);
-  salida = vec4(clamp(v, -3.0, 3.0), 0, 1);
+#ifdef EDIFICIO
+  const float tope = 1.5;
+#else
+  const float tope = 3.0;
+#endif
+  salida = vec4(clamp(v, -tope, tope), 0, 1);
 }`;
 
 const DIVERGENCIA = `${COMUN}
@@ -123,10 +128,12 @@ void main() {
   float base = smoothstep(0.05, 0.0, uv.y - 0.03 * foco) * (0.42 + 0.85 * foco) * grano * fuerza;
 #ifdef EDIFICIO
   // El fuego sale de los huecos de la nave, cada uno a su hora.
-  vec2 m = texture(focos, uv).xy;
+  // El borde difuso y roto evita que las llamas salgan con la forma recta de la ventana.
+  vec2 roto = (vec2(nubes(vec2(x * 24.0, uv.y * 24.0 - tiempo * 1.4)), nubes(vec2(x * 24.0 + 40.0, uv.y * 24.0 - tiempo * 1.4))) - 0.5) * vec2(0.03 / proporcion, 0.03);
+  vec2 m = textureLod(focos, uv + roto, 3.6).xy;
   float prende = smoothstep(m.y, m.y + 0.12, fase * 1.08 + 0.05);
-  float viva = smoothstep(0.25, 0.62, nubes(vec2(x * 7.0, uv.y * 9.0 - tiempo * 0.9)));
-  base = m.x * prende * (0.4 + 0.75 * viva) * grano * fuerza;
+  float viva = smoothstep(0.34, 0.62, nubes(vec2(x * 13.0, uv.y * 11.0 - tiempo * 1.5)));
+  base = min(1.0, m.x * 1.7) * prende * (0.12 + 1.05 * viva) * (0.7 + 0.5 * grano) * fuerza;
 #endif
   // Donde ya ha pasado la descarga no hay fuego: el calor se convierte en vapor.
   float muerto = smoothstep(0.0, 0.05, frente() - uv.x + (nubes(vec2(x * 5.0, tiempo * 0.9)) - 0.5) * 0.1);
@@ -134,7 +141,7 @@ void main() {
   vapor += dt * muerto * t * 6.0;
   t = max(0.0, t - dt * 7.0 * muerto);
 #ifdef EDIFICIO
-  vapor += dt * t * 1.5;
+  vapor += dt * t * 2.4;
 #endif
   vec2 e = (p - vec2(frente() * proporcion, 0.06)) * vec2(1.0, 1.5);
   vapor += dt * chorro * 16.0 * exp(-dot(e, e) / 0.008);
@@ -174,10 +181,16 @@ float halo(float nivel, float r) {
 void main() {
   vec2 p = vec2(uv.x * proporcion, uv.y);
   // Hebras finas que suben dentro de la llama.
-  vec2 q = p * vec2(26.0, 11.0) - vec2(0, tiempo * 5.2);
+#ifdef EDIFICIO
+  // Se ve de lejos: el detalle es más pequeño.
+  const float lejos = 1.9;
+#else
+  const float lejos = 1.0;
+#endif
+  vec2 q = lejos * p * vec2(26.0, 11.0) - vec2(0, tiempo * 5.2);
   vec2 temblor = vec2(nubes(q), nubes(q + 31.0)) - 0.5;
-  float t = texture(calor, uv + temblor * vec2(0.014 / proporcion, 0.02)).x;
-  float hebras = nubes(p * vec2(44.0, 12.0) + temblor * 2.5 - vec2(0, tiempo * 5.8));
+  float t = texture(calor, uv + temblor * vec2(0.014 / proporcion, 0.02) / lejos).x;
+  float hebras = nubes(lejos * p * vec2(44.0, 12.0) + temblor * 2.5 - vec2(0, tiempo * 5.8));
   t *= 0.62 + 0.76 * hebras;
 
   float alfa_fija = 0.0;
@@ -207,8 +220,8 @@ void main() {
   // Hollín encima de cada hueco quemado.
   vec2 debajo = texture(focos, mira - vec2(0.0, 0.035)).xy;
   float hollin = debajo.x * smoothstep(debajo.y, debajo.y + 0.3, fase * 1.1) * (0.6 + 0.5 * nubes(p * 30.0));
-  vec3 cielo = mix(vec3(0.09, 0.098, 0.106), vec3(0.06, 0.066, 0.075), smoothstep(0.1, 0.6, uv.y)) + vec3(0.5, 0.13, 0.03) * luz6 * 0.6;
-  vec3 pared = obra.rgb * (vec3(0.17, 0.2, 0.245) + vec3(1.0, 0.4, 0.11) * brillo * 1.7) * (1.0 - 0.75 * clamp(hollin, 0.0, 1.0));
+  vec3 cielo = vec3(0.09, 0.098, 0.106) + vec3(0.5, 0.13, 0.03) * luz6 * 0.6;
+  vec3 pared = obra.rgb * (vec3(0.23, 0.265, 0.32) + vec3(1.0, 0.4, 0.11) * brillo * 1.7) * (1.0 - 0.75 * clamp(hollin, 0.0, 1.0));
   vec3 fondo = mix(cielo, pared, obra.a);
   fondo = mix(fondo, vec3(0.95, 0.36, 0.05) * (0.55 + 0.6 * nubes(p * 24.0 - vec2(0, tiempo * 2.0))), ardiendo * 0.8);
   if (charco) {
@@ -343,7 +356,8 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imagen);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   };
@@ -414,7 +428,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
       vueltas = estrecha ? 14 : 20;
       altura = estrecha ? 0.09 : 0.11;
       if (edificio && obra) {
-        altura = 0.6;
+        altura = 0.4;
         const capas = edificio(lienzo.clientWidth, lienzo.clientHeight);
         subir(obra.dibujo.textura, capas.dibujo);
         subir(obra.focos.textura, capas.focos);
@@ -449,8 +463,13 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
       }
       correr(pasos.corregir, aire.escribir, { presion: presion.leer, aire: aire.leer }, { paso });
       girar(aire);
-      correr(pasos.calor, calor.escribir, { aire: aire.leer, calor: calor.leer, ...(obra && { focos: obra.focos }) }, { dt, tiempo, fuerza, altura, apaga, chorro, humo, fase });
-      girar(calor);
+      // En la empresa el calor sube deprisa: en pasos cortos no deja rayas en las llamas.
+      const partes = edificio ? 3 : 1;
+      for (let i = 1; i <= partes; i++) {
+        const texturas = { aire: aire.leer, calor: calor.leer, ...(obra && { focos: obra.focos }) };
+        correr(pasos.calor, calor.escribir, texturas, { dt: dt / partes, tiempo: tiempo - dt + (dt * i) / partes, fuerza, altura, apaga, chorro, humo, fase });
+        girar(calor);
+      }
 
       for (const c of chispas) {
         c.vida -= dt / c.dura;

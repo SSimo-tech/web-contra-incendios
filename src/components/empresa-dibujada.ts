@@ -147,7 +147,7 @@ export function dibujarEmpresa(anchoCss: number, altoCss: number) {
   d.fillText("TU NEGOCIO", bloque.x + bloque.w / 2, bloque.y + 40, bloque.w * 0.88);
 
   // Furgoneta aparcada
-  const v = { x: nave.x + nave.w * (estrecha ? 0.76 : 0.74), s: estrecha ? 0.72 : 1 };
+  const v = { x: nave.x + nave.w * (estrecha ? 0.02 : 0.74), s: estrecha ? 0.72 : 1 };
   d.save();
   d.translate(v.x, suelo + 14);
   d.scale(v.s, v.s);

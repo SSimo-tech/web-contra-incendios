@@ -54,7 +54,7 @@ function Lista({ datos, enFila = false }: { datos: string[][]; enFila?: boolean 
 
 const panel =
   "flex flex-col justify-center gap-7 px-5 pt-20 pb-14 max-sm:[@media(max-height:700px)]:gap-4 max-sm:[@media(max-height:700px)]:pb-4 sm:gap-[7vh] sm:pt-24 sm:px-10 quema:absolute quema:inset-0";
-const rotulo = "rotulo max-w-[8.6em] text-[min(10.6vw,3.1rem)] lg:text-[clamp(3.1rem,min(7.1vw,12vh),8.4rem)]";
+const rotulo = "rotulo max-w-[8.6em] text-[min(10.6vw,3.1rem)] lg:text-[clamp(3.1rem,min(6.9vw,12vh),8.4rem)]";
 
 function Cabecera({ titulo, hora, nota, reloj }: {
   titulo: string;
@@ -65,11 +65,11 @@ function Cabecera({ titulo, hora, nota, reloj }: {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
       <h2 className={rotulo}>{titulo}</h2>
-      <p className="flex items-end gap-4 text-xl font-semibold leading-tight lg:flex-col lg:gap-3 lg:text-2xl">
+      <p className="flex items-end gap-3 text-lg font-semibold leading-tight lg:flex-col lg:gap-3 lg:text-2xl">
         <span
           ref={reloj}
           aria-hidden="true"
-          className="text-[min(25vw,15vh)] font-extrabold leading-[0.74] tracking-[-0.05em] tabular-nums [font-stretch:100%] lg:text-[min(14vw,28vh)]"
+          className="text-[min(23.5vw,15vh)] font-extrabold leading-[0.74] tracking-[-0.05em] tabular-nums [font-stretch:100%] lg:text-[min(13.2vw,28vh)]"
         >
           {hora}
         </span>
@@ -332,7 +332,7 @@ export function Portada() {
         <div className="overflow-hidden quema:sticky quema:top-0 quema:h-svh">
           <div ref={papel} className={`relative bg-carbon text-white quema:z-1 ${panel} justify-start! pb-[46svh]! lg:pt-[12vh]! quema:pb-0!`}>
             <canvas ref={nave} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-svh w-full" />
-            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-carbon/85 from-35% to-transparent to-62%" />
+            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-carbon/85 from-42% to-transparent to-68%" />
             <div className="relative flex flex-col gap-7 [text-shadow:0_1px_18px_rgb(10_8_8/0.8)] sm:gap-[5.5vh]">
               <Cabecera titulo="Sin protección, llegas tarde" hora="08:00" nota="El fuego empezó a las 03:00" reloj={reloj} />
               <Lista datos={sin} enFila />
