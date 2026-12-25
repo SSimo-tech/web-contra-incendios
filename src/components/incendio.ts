@@ -5,6 +5,8 @@ import { crearHoguera } from "./hoguera";
 export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
   let fuego: ReturnType<typeof crearHoguera> = null;
   let creado = false;
+  let lista = false;
+  let visible = false;
   let fase = quieto ? 1 : 0;
   let tiempo = 40;
   let cuadro = 0;
@@ -17,10 +19,6 @@ export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
     fuego!.simular(dt, tiempo, { fuerza: 1, raton: [-9, -9], soplo: [0, 0], apaga: -1, chorro: 0, humo: 0, fase });
   };
   const preparar = () => {
-    if (!creado) {
-      creado = true;
-      fuego = crearHoguera(lienzo, dibujarEmpresa);
-    }
     if (!fuego) return;
     ancho = lienzo.clientWidth;
     fuego.ajustar();
@@ -41,19 +39,40 @@ export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
     cuadro = requestAnimationFrame(pintar);
   };
 
-  // Se prepara con la página ya cargada, o antes si alguien baja muy deprisa.
-  const adelanto = window.setTimeout(() => creado || preparar(), 4500);
-  const observador = new IntersectionObserver(([e]) => {
+  const arrancar = () => {
     cancelAnimationFrame(cuadro);
-    if (!e.isIntersecting) return;
-    if (!creado) preparar();
-    if (!fuego || quieto) return;
+    if (!visible || !lista || quieto) return;
     antes = performance.now();
     cuadro = requestAnimationFrame(pintar);
+  };
+  // La tarjeta gráfica compila por su cuenta y aquí solo se mira si ha acabado: así la página no se para.
+  const esperar = () => {
+    if (!fuego!.compilada()) {
+      espera = window.setTimeout(esperar, 80);
+      return;
+    }
+    if (!fuego!.vale()) return;
+    preparar();
+    lista = true;
+    arrancar();
+  };
+  const crear = () => {
+    if (creado) return;
+    creado = true;
+    fuego = crearHoguera(lienzo, dibujarEmpresa);
+    if (fuego) esperar();
+  };
+
+  // Empieza con la página ya cargada, o antes si alguien baja muy deprisa.
+  let espera = window.setTimeout(crear, 1800);
+  const observador = new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible) crear();
+    arrancar();
   });
   observador.observe(lienzo);
   const medida = new ResizeObserver(() => {
-    if (creado && lienzo.clientWidth !== ancho) preparar();
+    if (lista && lienzo.clientWidth !== ancho) preparar();
   });
   medida.observe(lienzo);
 
@@ -62,7 +81,7 @@ export function encenderEmpresa(lienzo: HTMLCanvasElement, quieto: boolean) {
       fase = nueva;
     },
     soltar() {
-      clearTimeout(adelanto);
+      clearTimeout(espera);
       cancelAnimationFrame(cuadro);
       observador.disconnect();
       medida.disconnect();

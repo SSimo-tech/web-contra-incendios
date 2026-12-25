@@ -260,7 +260,7 @@ void main() {
 }`;
 
 const VERTICE_CHISPA = `#version 300 es
-in vec4 chispa;
+layout(location = 0) in vec4 chispa;
 uniform float escala;
 out float vida;
 void main() {
@@ -311,13 +311,15 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
     const lugares = new Map<string, WebGLUniformLocation | null>();
     return {
       programa,
-      vale: gl.getProgramParameter(programa, gl.LINK_STATUS) as boolean,
+      vale: () => gl.getProgramParameter(programa, gl.LINK_STATUS) as boolean,
       u(nombre: string) {
         if (!lugares.has(nombre)) lugares.set(nombre, gl.getUniformLocation(programa, nombre));
         return lugares.get(nombre)!;
       },
     };
   };
+  // Preguntar si un programa vale obliga a esperar a que se compile. Con esta extensión se puede mirar sin parar la página.
+  const enParalelo = gl.getExtension("KHR_parallel_shader_compile");
   const pasos = {
     aire: crearPrograma(VERTICE, AIRE),
     divergencia: crearPrograma(VERTICE, DIVERGENCIA),
@@ -327,7 +329,8 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
     pintar: crearPrograma(VERTICE, PINTAR),
     chispas: crearPrograma(VERTICE_CHISPA, FRAGMENTO_CHISPA),
   };
-  if (Object.values(pasos).some((p) => !p.vale)) return null;
+  const vale = () => Object.values(pasos).every((p) => p.vale());
+  if (!edificio && !vale()) return null;
 
   const crearCampo = (ancho: number, alto: number, niveles = false): Campo => {
     const textura = gl.createTexture();
@@ -389,9 +392,8 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
   gl.bindVertexArray(conChispas);
   gl.bindBuffer(gl.ARRAY_BUFFER, bufer);
   gl.bufferData(gl.ARRAY_BUFFER, datos.byteLength, gl.DYNAMIC_DRAW);
-  const atributo = gl.getAttribLocation(pasos.chispas.programa, "chispa");
-  gl.enableVertexAttribArray(atributo);
-  gl.vertexAttribPointer(atributo, 4, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
 
   const correr = (
     paso: (typeof pasos)["aire"],
@@ -419,6 +421,9 @@ export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
   };
 
   return {
+    vale,
+    compilada: () =>
+      !enParalelo || Object.values(pasos).every((p) => gl.getProgramParameter(p.programa, enParalelo.COMPLETION_STATUS_KHR)),
     ajustar() {
       medir();
       soltarCampos();
