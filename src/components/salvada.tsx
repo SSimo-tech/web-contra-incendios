@@ -3,8 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { abrirPaso, acto, CRUZA, paso, soltarPaso } from "./salvado";
 import { SinFallo } from "./sin-fallo";
 import { crearSirena } from "./sonido-alarma";
@@ -12,7 +11,7 @@ import { actualizarTono } from "./tono";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const Maqueta = dynamic(() => import("./3d/maqueta"), { ssr: false });
+const cargarMaqueta = () => import("./3d/maqueta");
 
 /** Pantallas de scroll que tarda en arder la hoja de "Sin protección". Después empieza esta escena. */
 const EMPIEZA = 3.9;
@@ -28,7 +27,8 @@ const horas: [desde: number, hora: string, nota: string][] = [
 export function Salvada({ className, children }: { className: string; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   const alarma = useRef({ suena: false, sirena: null as ReturnType<typeof crearSirena> | null, quiere: false });
-  const [montar, setMontar] = useState(false);
+  // Se guarda el componente ya cargado: con lazy, React lo dejaba para el final si se bajaba sin parar.
+  const [Maqueta, setMaqueta] = useState<ComponentType<{ alListo: () => void }> | null>(null);
   const [lista, setLista] = useState(false);
   const [sonido, setSonido] = useState(false);
 
@@ -70,11 +70,8 @@ export function Salvada({ className, children }: { className: string; children: 
           ease: "sine.inOut",
         });
 
-        ScrollTrigger.create({
-          trigger: seccion,
-          start: "top bottom",
-          onEnter: () => setMontar(true),
-        });
+        // Se prepara durante la portada: al llegar bajando, compilarla daría tirones.
+        const descarga = window.setTimeout(() => void cargarMaqueta().then((m) => setMaqueta(() => m.default), () => {}), 1200);
 
         const contar = (t: number, activa: boolean) => {
           const [, hora, texto] = horas.findLast(([desde]) => t >= desde)!;
@@ -168,7 +165,8 @@ export function Salvada({ className, children }: { className: string; children: 
           filas.forEach((fila) => (fila.style.opacity = ""));
           alarma.current.suena = false;
           alarma.current.sirena?.sonar(false);
-          setMontar(false);
+          clearTimeout(descarga);
+          setMaqueta(null);
           setLista(false);
         };
       });
@@ -183,7 +181,7 @@ export function Salvada({ className, children }: { className: string; children: 
         <div className="resplandor-alarma size-full" />
       </div>
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 hidden transition-opacity duration-700 quema:block ${lista ? "" : "opacity-0"}`}>
-        {montar && (
+        {Maqueta && (
           <SinFallo alFallar={() => setLista(false)}>
             <Maqueta alListo={() => setLista(true)} />
           </SinFallo>

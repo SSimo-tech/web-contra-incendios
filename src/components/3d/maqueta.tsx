@@ -631,6 +631,7 @@ export default function Maqueta({ alListo }: { alListo: () => void }) {
       <Canvas
         shadows="percentage"
         dpr={[1, 1.5]}
+        resize={{ scroll: false }}
         frameloop={visible || !preparada ? "always" : "never"}
         camera={{ position: [0, 4, 20], fov: FOV, near: 0.1, far: 120 }}
         gl={{ antialias: true, alpha: true }}
