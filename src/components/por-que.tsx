@@ -57,7 +57,7 @@ const onda = (x: number) => {
 
 const panel =
   "flex flex-col justify-center gap-8 px-5 pt-24 pb-20 sm:gap-14 sm:px-10 quema:absolute quema:inset-0";
-const rotulo = "rotulo max-w-[8em] text-[clamp(2.7rem,6.6vw,7.5rem)]";
+const rotulo = "rotulo max-w-[8.6em] text-[min(9.4vw,2.7rem)] lg:text-[clamp(2.9rem,min(6.6vw,11vh),7.5rem)]";
 
 export function PorQue() {
   const caja = useRef<HTMLDivElement>(null);
@@ -96,6 +96,7 @@ export function PorQue() {
         let p = 0;
         let cuadro = 0;
         let antes = 0;
+        let enPantalla = false;
 
         const pintar = (ahora: number) => {
           const dt = Math.min(0.05, (ahora - antes) / 1000);
@@ -114,27 +115,26 @@ export function PorQue() {
           } else hoja.style.clipPath = p ? "inset(0 0 100% 0)" : "";
           borde?.pintar(alturas, ahora / 1000, arde ? 1 : 0);
           // Solo se dibuja mientras hay fuego o falta por llegar.
-          cuadro = (arde || p !== destino) && disparo.isActive ? requestAnimationFrame(pintar) : 0;
+          cuadro = (arde || p !== destino) && enPantalla ? requestAnimationFrame(pintar) : 0;
         };
-        const avisar = () => {
-          const { progress } = disparo;
+        const avisar = ({ progress, isActive }: ScrollTrigger) => {
+          enPantalla = isActive;
           destino = Math.min(1, Math.max(0, (progress - 0.32) / 0.4));
           quema.current!.dataset.tono = destino > 0.8 ? "blanco" : "calma";
-          if (!disparo.isActive) p = destino;
+          if (!isActive) p = destino;
           if (!cuadro) {
             antes = performance.now();
             cuadro = requestAnimationFrame(pintar);
           }
         };
-        const disparo: ScrollTrigger = ScrollTrigger.create({
+        ScrollTrigger.create({
           trigger: quema.current,
           start: "top bottom",
           end: "bottom top",
           onUpdate: avisar,
           onToggle: avisar,
-          onRefresh: () => disparo && avisar(),
+          onRefresh: avisar,
         });
-        avisar();
         return () => {
           cancelAnimationFrame(cuadro);
           hoja.style.clipPath = "";
