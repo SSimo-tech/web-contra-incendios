@@ -56,7 +56,7 @@ export function Salvada({ className, children }: { className: string; children: 
       gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-height: 560px)", () => {
         const caja = panel.current!;
         const seccion = caja.closest("section")!;
-        const siguiente = document.getElementById("historia")!;
+        const siguiente = document.querySelector<HTMLElement>("[data-siguiente]")!;
         const reloj = caja.querySelector<HTMLElement>("[data-hora]")!;
         const nota = caja.querySelector<HTMLElement>("[data-nota]")!;
         const filas = gsap.utils.toArray<HTMLElement>("li", caja);

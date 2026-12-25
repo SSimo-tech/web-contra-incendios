@@ -1,6 +1,6 @@
 // Lo que sabe el asistente. No usa inteligencia artificial: busca palabras en la pregunta y
 // da la respuesta escrita aquí. Para enseñarle algo nuevo, añade un tema.
-export type Accion = "llamada" | "whatsapp" | "presupuesto" | "servicios" | "plano";
+export type Accion = "llamada" | "whatsapp" | "presupuesto";
 export type Respuesta = { texto: string; acciones?: Accion[] };
 type Tema = Respuesta & { claves: RegExp };
 
@@ -23,7 +23,7 @@ const temas: Tema[] = [
   {
     claves: /obra|cable|instala|montar|montaje|colocar|via radio|inalambric/g,
     texto: "Hay equipos vía radio, sin cable entre ellos, que evitan buena parte del cableado. Te diremos qué opción encaja mejor en tu espacio.",
-    acciones: ["llamada", "servicios"],
+    acciones: ["llamada", "presupuesto"],
   },
   {
     claves: /manten|revis|averia|repar|no funciona|estropea|pila|bateria/g,
@@ -42,18 +42,18 @@ const temas: Tema[] = [
   },
   {
     claves: /extintor|manguera|\bbie\b/g,
-    texto: "Sí, también trabajamos con extintores y mangueras. En el plano puedes ver dónde suelen ir.",
-    acciones: ["plano", "presupuesto"],
+    texto: "Sí, también trabajamos con extintores y mangueras. Miramos tu espacio y te proponemos cuáles hacen falta y dónde ponerlos.",
+    acciones: ["llamada", "presupuesto"],
   },
   {
     claves: /detector|humo|sirena|central|pulsador|equipo|producto|que (vendeis|teneis|haceis|ofreceis)|servicio|como funciona/g,
     texto: "Los detectores notan el humo y los pulsadores dan la alarma a mano. La central recibe la señal y activa las sirenas. La central vía radio, además, te avisa en el móvil.",
-    acciones: ["servicios", "llamada"],
+    acciones: ["llamada", "presupuesto"],
   },
   {
     claves: /necesit|recomiend|nave|local|tienda|bar\b|restaurante|oficina|almacen|edificio|comunidad|garaje|hotel|taller|negocio|empresa/g,
-    texto: "Trabajamos en naves, locales y edificios. Lo que necesitas depende de los metros, la actividad y cómo esté repartido el espacio. Mira el plano para hacerte una idea y lo concretamos por teléfono.",
-    acciones: ["plano", "llamada"],
+    texto: "Trabajamos en naves, locales y edificios. Lo que necesitas depende de los metros, la actividad y cómo esté repartido el espacio. Lo concretamos por teléfono.",
+    acciones: ["llamada", "presupuesto"],
   },
   {
     claves: /horario|abris|abierto|zona|donde estais|direccion|ciudad|provincia|desplaza|cuanto tarda|plazo|cuando pod/g,

@@ -249,7 +249,7 @@ export function Portada() {
           // Pantallas recorridas desde que la escena queda fija.
           const v = (progress * (end - start)) / innerHeight - 1;
           destino = Math.min(1, Math.max(0, (v - 2.4) / 1.4));
-          // Al final ya se ha cruzado la puerta y se está en la historia.
+          // Al final ya se ha cruzado la puerta y se está en la sección siguiente.
           quema.current!.dataset.tono = paso.q > CRUZA ? "calma" : destino > 0.8 ? "blanco" : "negro";
           // La noche pasa: de las 03:00 a las 08:00, y cada hora se pierde algo más.
           const noche = Math.min(1, Math.max(0, v / 2));

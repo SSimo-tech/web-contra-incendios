@@ -19,8 +19,6 @@ const nombres: Record<Accion, string> = {
   llamada: "Agenda tu llamada",
   whatsapp: "Abrir WhatsApp",
   presupuesto: "Pedir presupuesto",
-  servicios: "Ver los equipos",
-  plano: "Ver el plano",
 };
 
 /** Botones flotantes de WhatsApp y del asistente. */

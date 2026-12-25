@@ -23,14 +23,11 @@ export function Cabecera() {
   return (
     <header className="cabecera fixed inset-x-0 top-0 z-20 grid h-18 grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 sm:px-10">
       <nav aria-label="Principal" className="flex items-center gap-7">
-        <Ancla href="#servicios" className={`hidden md:flex ${enlace}`}>
-          Equipos
-        </Ancla>
-        <Ancla href="#plano" className={`hidden md:flex ${enlace}`}>
-          Tu espacio
-        </Ancla>
-        <Ancla href="#dudas" className={`hidden lg:flex ${enlace}`}>
+        <Ancla href="#dudas" className={`hidden md:flex ${enlace}`}>
           Dudas
+        </Ancla>
+        <Ancla href="#presupuesto" className={`hidden md:flex ${enlace}`}>
+          Presupuesto
         </Ancla>
         {empresa.telefono && (
           <a href={`tel:${empresa.telefono.replace(/\s/g, "")}`} className={`hidden xl:flex ${enlace}`}>
