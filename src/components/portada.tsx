@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRef } from "react";
 import { crearBorde, PUNTOS } from "./fuego-borde";
+import { crearHoguera } from "./hoguera";
 import { PulsadorGrande } from "./pulsador-cta";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -77,28 +78,77 @@ export function Portada() {
           });
       });
 
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const borde = crearBorde(hoguera.current!);
-        if (!borde) return;
-        const alturas = new Float32Array(PUNTOS);
-        const inicio = performance.now();
+      mm.add({ quieto: "(prefers-reduced-motion: reduce)", vivo: "(prefers-reduced-motion: no-preference)" }, (contexto) => {
+        const lienzo = hoguera.current!;
+        const fuego = crearHoguera(lienzo);
+        if (!fuego) return;
+        let tiempo = 20;
+        let fuerza = 0;
         let cuadro = 0;
+        let antes = 0;
+        let lentos = 0;
+        let raton: [number, number] = [-9, -9];
+        let soplo: [number, number] = [0, 0];
+
+        const avanzar = (dt: number) => {
+          tiempo += dt;
+          fuerza = Math.min(1, fuerza + dt / 1.2);
+          fuego.simular(dt, tiempo, fuerza, raton, soplo);
+          soplo = [0, 0];
+        };
+        // Quien pide menos movimiento ve una foto fija del fuego.
+        const foto = () => {
+          fuego.ajustar();
+          for (let i = 0; i < 160; i++) avanzar(1 / 60);
+          fuego.pintar(tiempo, 1);
+        };
+        const quieto = contexto.conditions!.quieto;
+        if (quieto) foto();
+        else fuego.ajustar();
+
         const pintar = (ahora: number) => {
-          const t = ahora / 1000;
-          for (let i = 0; i < PUNTOS; i++) {
-            const x = i / (PUNTOS - 1);
-            alturas[i] = 0.1 + onda(x * 3 + t * 0.12) * 0.13 + onda(x * 12 - t * 0.2 + 30) * 0.03;
+          const ms = ahora - antes;
+          antes = ahora;
+          lentos = Math.max(0, lentos + (ms > 26 && ms < 200 ? 1 : -0.5));
+          if (lentos > 45) {
+            fuego.aligerar();
+            lentos = 0;
           }
-          borde.pintar(alturas, t, Math.min(1, Math.max(0, (ahora - inicio) / 900)));
+          avanzar(Math.min(1 / 30, Math.max(0.004, ms / 1000)));
+          fuego.pintar(tiempo, fuerza);
           cuadro = requestAnimationFrame(pintar);
         };
+        // El ratón remueve el aire: las llamas se apartan a su paso.
+        const mover = (e: PointerEvent) => {
+          const { left, bottom, height } = lienzo.getBoundingClientRect();
+          const nuevo: [number, number] = [(e.clientX - left) / height, (bottom - e.clientY) / height];
+          if (raton[0] > -9) {
+            soplo = [soplo[0] + (nuevo[0] - raton[0]) * 5, soplo[1] + (nuevo[1] - raton[1]) * 5];
+            soplo = [gsap.utils.clamp(-0.6, 0.6, soplo[0]), gsap.utils.clamp(-0.6, 0.6, soplo[1])];
+          }
+          raton = nuevo;
+        };
+        // En el móvil la barra del navegador cambia el alto sin parar; solo cuenta el ancho.
+        let ancho = lienzo.clientWidth;
+        const medida = new ResizeObserver(() => {
+          if (lienzo.clientWidth === ancho) return;
+          ancho = lienzo.clientWidth;
+          if (quieto) foto();
+          else fuego.ajustar();
+        });
+        medida.observe(lienzo);
         const observador = new IntersectionObserver(([e]) => {
           cancelAnimationFrame(cuadro);
-          if (e.isIntersecting) cuadro = requestAnimationFrame(pintar);
+          if (!e.isIntersecting || quieto) return;
+          antes = performance.now();
+          cuadro = requestAnimationFrame(pintar);
         });
-        observador.observe(hoguera.current!);
+        observador.observe(lienzo);
+        if (!quieto) addEventListener("pointermove", mover, { passive: true });
         return () => {
           observador.disconnect();
+          medida.disconnect();
+          removeEventListener("pointermove", mover);
           cancelAnimationFrame(cuadro);
         };
       });
@@ -164,7 +214,7 @@ export function Portada() {
     <div ref={caja}>
       <section id="inicio" data-tono="negro" className="bg-carbon text-white">
         <div className="relative flex min-h-svh flex-col justify-start gap-7 overflow-hidden px-5 pt-28 pb-52 sm:px-10 lg:justify-center lg:gap-12 lg:pt-18 lg:pb-[24vh]">
-          <canvas ref={hoguera} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full lg:h-[56%]" />
+          <canvas ref={hoguera} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
           <h1 className="rotulo relative max-w-[8.6em] text-[clamp(2.9rem,min(8.5vw,18vh),11.5rem)] lg:max-w-none">
             El fuego no espera a que abras
           </h1>

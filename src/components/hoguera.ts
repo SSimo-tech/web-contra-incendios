@@ -1,0 +1,361 @@
+// Fuego de la portada. Es una simulación de fluidos: el calor nace abajo, sube porque pesa
+// menos, arrastra el aire y se enrosca. La presión impide que el aire se comprima, y de ahí
+// salen las lenguas, los remolinos y las llamas que se sueltan.
+
+const VERTICE = `#version 300 es
+out vec2 uv;
+void main() {
+  uv = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
+  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const COMUN = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+out vec4 salida;
+uniform vec2 paso;
+uniform float dt, tiempo, proporcion;
+float azar(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float ruido(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y);
+}
+float nubes(vec2 p) {
+  return ruido(p) * 0.55 + ruido(p * 2.07 + 17.0) * 0.29 + ruido(p * 4.3 + 41.0) * 0.16;
+}
+`;
+
+// Mueve el aire consigo mismo y le suma empuje, turbulencia y el soplo del ratón.
+const AIRE = `${COMUN}
+uniform sampler2D aire, calor;
+uniform vec2 raton, soplo;
+float giro(vec2 p) {
+  return texture(aire, p + vec2(paso.x, 0)).y - texture(aire, p - vec2(paso.x, 0)).y
+       - texture(aire, p + vec2(0, paso.y)).x + texture(aire, p - vec2(0, paso.y)).x;
+}
+void main() {
+  vec2 v = texture(aire, uv).xy;
+  v = texture(aire, uv - dt * v / vec2(proporcion, 1.0)).xy * exp(-dt * 0.55);
+  float t = texture(calor, uv).x;
+  v.y += dt * t * 3.6;
+
+  // Refuerza los remolinos pequeños que la cuadrícula tiende a borrar.
+  float g = giro(uv);
+  vec2 n = vec2(abs(giro(uv + vec2(paso.x, 0))) - abs(giro(uv - vec2(paso.x, 0))),
+                abs(giro(uv + vec2(0, paso.y))) - abs(giro(uv - vec2(0, paso.y))));
+  n /= length(n) + 1e-4;
+  v += dt * 5.0 * g * vec2(n.y, -n.x);
+
+  vec2 p = vec2(uv.x * proporcion, uv.y);
+  v.x += dt * t * (nubes(p * 6.0 - vec2(0, tiempo * 1.1)) - 0.5) * 7.0;
+  vec2 d = p - raton;
+  v += soplo * exp(-dot(d, d) / 0.006);
+  salida = vec4(clamp(v, -3.0, 3.0), 0, 1);
+}`;
+
+const DIVERGENCIA = `${COMUN}
+uniform sampler2D aire;
+void main() {
+  float i = texture(aire, uv - vec2(paso.x, 0)).x, d = texture(aire, uv + vec2(paso.x, 0)).x;
+  float s = texture(aire, uv + vec2(0, paso.y)).y;
+  float b = uv.y < paso.y ? -texture(aire, uv).y : texture(aire, uv - vec2(0, paso.y)).y;
+  salida = vec4(0.5 * (d - i + s - b), 0, 0, 1);
+}`;
+
+const PRESION = `${COMUN}
+uniform sampler2D presion, divergencia;
+void main() {
+  float i = texture(presion, uv - vec2(paso.x, 0)).x, d = texture(presion, uv + vec2(paso.x, 0)).x;
+  float b = texture(presion, uv - vec2(0, paso.y)).x;
+  float s = uv.y > 1.0 - paso.y ? 0.0 : texture(presion, uv + vec2(0, paso.y)).x;
+  salida = vec4((i + d + b + s - texture(divergencia, uv).x) * 0.25, 0, 0, 1);
+}`;
+
+const CORREGIR = `${COMUN}
+uniform sampler2D presion, aire;
+void main() {
+  float i = texture(presion, uv - vec2(paso.x, 0)).x, d = texture(presion, uv + vec2(paso.x, 0)).x;
+  float b = texture(presion, uv - vec2(0, paso.y)).x, s = texture(presion, uv + vec2(0, paso.y)).x;
+  salida = vec4(texture(aire, uv).xy - 0.5 * vec2(d - i, s - b), 0, 1);
+}`;
+
+const CALOR = `${COMUN}
+uniform sampler2D aire, calor;
+uniform float fuerza, altura;
+void main() {
+  vec2 v = texture(aire, uv).xy;
+  float t = texture(calor, uv - dt * v / vec2(proporcion, 1.0)).x;
+  // Se enfría más deprisa cuanto más arriba: así las puntas se afinan.
+  t = max(0.0, t * exp(-dt * 0.55) - dt * (0.22 + 1.5 * smoothstep(altura * 0.35, altura * 1.7, uv.y)));
+
+  // Brasas de la base: focos que crecen, menguan y se desplazan.
+  float x = uv.x * proporcion;
+  float foco = smoothstep(0.3, 0.66, nubes(vec2(x * 3.2 + tiempo * 0.07, tiempo * 0.42)));
+  float grano = 0.55 + 0.75 * nubes(vec2(x * 17.0, tiempo * 2.3));
+  float base = smoothstep(0.075, 0.0, uv.y - 0.02 * foco) * (0.24 + 0.95 * foco) * grano * fuerza;
+  salida = vec4(max(t, base), 0, 0, 1);
+}`;
+
+const PINTAR = `${COMUN}
+uniform sampler2D calor;
+uniform float fuerza;
+vec3 cuerpoNegro(float t) {
+  vec3 c = mix(vec3(0.0), vec3(0.42, 0.035, 0.0), smoothstep(0.0, 0.16, t));
+  c = mix(c, vec3(0.93, 0.2, 0.012), smoothstep(0.1, 0.34, t));
+  c = mix(c, vec3(1.0, 0.47, 0.05), smoothstep(0.3, 0.56, t));
+  c = mix(c, vec3(1.0, 0.76, 0.27), smoothstep(0.5, 0.82, t));
+  return mix(c, vec3(1.0, 0.95, 0.76), smoothstep(0.8, 1.2, t));
+}
+float halo(float nivel, float r) {
+  vec2 e = r / vec2(proporcion, 1.0);
+  return (textureLod(calor, uv + vec2(e.x, 0), nivel).x + textureLod(calor, uv - vec2(e.x, 0), nivel).x
+        + textureLod(calor, uv + vec2(0, e.y), nivel).x + textureLod(calor, uv - vec2(0, e.y), nivel).x) * 0.25;
+}
+void main() {
+  vec2 p = vec2(uv.x * proporcion, uv.y);
+  // Hebras finas que suben dentro de la llama.
+  vec2 q = p * vec2(26.0, 11.0) - vec2(0, tiempo * 5.2);
+  vec2 temblor = vec2(nubes(q), nubes(q + 31.0)) - 0.5;
+  float t = texture(calor, uv + temblor * vec2(0.014 / proporcion, 0.02)).x;
+  float hebras = nubes(p * vec2(44.0, 12.0) + temblor * 2.5 - vec2(0, tiempo * 5.8));
+  t *= 0.62 + 0.76 * hebras;
+
+  vec3 color = cuerpoNegro(t);
+  // El aire de alrededor se ilumina.
+  color += vec3(1.0, 0.3, 0.05) * (halo(3.0, 0.02) * 0.1 + halo(5.0, 0.06) * 0.2);
+  color += vec3(0.85, 0.16, 0.03) * exp(-uv.y * 4.2) * 0.17 * fuerza;
+  color += (azar(gl_FragCoord.xy + fract(tiempo) * 91.0) - 0.5) / 160.0;
+  color = max(color, 0.0);
+  salida = vec4(min(color, 1.0), clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0));
+}`;
+
+const VERTICE_CHISPA = `#version 300 es
+in vec4 chispa;
+uniform float escala;
+out float vida;
+void main() {
+  vida = chispa.w;
+  gl_Position = vec4(chispa.xy * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = chispa.z * escala;
+}`;
+const FRAGMENTO_CHISPA = `#version 300 es
+precision mediump float;
+in float vida;
+out vec4 salida;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float a = (smoothstep(0.4, 0.1, d) + 0.35 * pow(max(0.0, 1.0 - d), 2.0)) * vida;
+  vec3 color = mix(vec3(1.0, 0.25, 0.03), vec3(1.0, 0.82, 0.45), vida);
+  salida = vec4(color * a, a);
+}`;
+
+type Campo = { textura: WebGLTexture; marco: WebGLFramebuffer; ancho: number; alto: number };
+type Doble = { leer: Campo; escribir: Campo };
+
+export function crearHoguera(lienzo: HTMLCanvasElement) {
+  const gl = lienzo.getContext("webgl2", { antialias: false, depth: false });
+  if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) return null;
+
+  const crearPrograma = (vertice: string, fragmento: string) => {
+    const programa = gl.createProgram();
+    for (const [tipo, codigo] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, fragmento]] as const) {
+      const sombreador = gl.createShader(tipo)!;
+      gl.shaderSource(sombreador, codigo);
+      gl.compileShader(sombreador);
+      gl.attachShader(programa, sombreador);
+    }
+    gl.linkProgram(programa);
+    const lugares = new Map<string, WebGLUniformLocation | null>();
+    return {
+      programa,
+      vale: gl.getProgramParameter(programa, gl.LINK_STATUS) as boolean,
+      u(nombre: string) {
+        if (!lugares.has(nombre)) lugares.set(nombre, gl.getUniformLocation(programa, nombre));
+        return lugares.get(nombre)!;
+      },
+    };
+  };
+  const pasos = {
+    aire: crearPrograma(VERTICE, AIRE),
+    divergencia: crearPrograma(VERTICE, DIVERGENCIA),
+    presion: crearPrograma(VERTICE, PRESION),
+    corregir: crearPrograma(VERTICE, CORREGIR),
+    calor: crearPrograma(VERTICE, CALOR),
+    pintar: crearPrograma(VERTICE, PINTAR),
+    chispas: crearPrograma(VERTICE_CHISPA, FRAGMENTO_CHISPA),
+  };
+  if (Object.values(pasos).some((p) => !p.vale)) return null;
+
+  const crearCampo = (ancho: number, alto: number, niveles = false): Campo => {
+    const textura = gl.createTexture();
+    const marco = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, textura);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, niveles ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, ancho, alto, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    if (niveles) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, marco);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textura, 0);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return { textura, marco, ancho, alto };
+  };
+  const doble = (ancho: number, alto: number, niveles = false): Doble => ({
+    leer: crearCampo(ancho, alto, niveles),
+    escribir: crearCampo(ancho, alto, niveles),
+  });
+
+  let campos: { aire: Doble; presion: Doble; calor: Doble; divergencia: Campo } | null = null;
+  let proporcion = 1;
+  let vueltas = 18;
+  let nitidez = 1;
+  let altura = 0.3;
+
+  const soltarCampos = () => {
+    if (!campos) return;
+    const { aire, presion, calor, divergencia } = campos;
+    for (const c of [aire.leer, aire.escribir, presion.leer, presion.escribir, calor.leer, calor.escribir, divergencia]) {
+      gl.deleteTexture(c.textura);
+      gl.deleteFramebuffer(c.marco);
+    }
+  };
+  const medir = () => {
+    lienzo.width = Math.max(1, Math.round(lienzo.clientWidth * nitidez));
+    lienzo.height = Math.max(1, Math.round(lienzo.clientHeight * nitidez));
+  };
+
+  const CHISPAS = 70;
+  const chispas = Array.from({ length: CHISPAS }, () => ({ x: 0, y: 2, vx: 0, vy: 0, vida: 0, dura: 1, talla: 2, fase: 0 }));
+  const datos = new Float32Array(CHISPAS * 4);
+  const vacio = gl.createVertexArray();
+  const conChispas = gl.createVertexArray();
+  const bufer = gl.createBuffer();
+  gl.bindVertexArray(conChispas);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufer);
+  gl.bufferData(gl.ARRAY_BUFFER, datos.byteLength, gl.DYNAMIC_DRAW);
+  const atributo = gl.getAttribLocation(pasos.chispas.programa, "chispa");
+  gl.enableVertexAttribArray(atributo);
+  gl.vertexAttribPointer(atributo, 4, gl.FLOAT, false, 0, 0);
+
+  const correr = (
+    paso: (typeof pasos)["aire"],
+    destino: Campo | null,
+    texturas: Record<string, Campo>,
+    numeros: Record<string, number | [number, number]> = {},
+  ) => {
+    gl.useProgram(paso.programa);
+    Object.entries(texturas).forEach(([nombre, campo], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, campo.textura);
+      gl.uniform1i(paso.u(nombre), i);
+    });
+    for (const [nombre, valor] of Object.entries(numeros)) {
+      if (typeof valor === "number") gl.uniform1f(paso.u(nombre), valor);
+      else gl.uniform2f(paso.u(nombre), valor[0], valor[1]);
+    }
+    gl.uniform1f(paso.u("proporcion"), proporcion);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, destino?.marco ?? null);
+    gl.viewport(0, 0, destino?.ancho ?? lienzo.width, destino?.alto ?? lienzo.height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const girar = (d: Doble) => {
+    [d.leer, d.escribir] = [d.escribir, d.leer];
+  };
+
+  return {
+    ajustar() {
+      medir();
+      soltarCampos();
+      proporcion = lienzo.clientWidth / lienzo.clientHeight;
+      const estrecha = proporcion < 1;
+      const n = estrecha ? 224 : 208;
+      vueltas = estrecha ? 14 : 20;
+      altura = estrecha ? 0.24 : 0.3;
+      const ancho = Math.max(32, Math.round(n * proporcion));
+      campos = {
+        aire: doble(ancho, n),
+        presion: doble(ancho, n),
+        divergencia: crearCampo(ancho, n),
+        calor: doble(ancho * 2, n * 2, true),
+      };
+    },
+    /** Dibuja con menos resolución si el equipo no llega. */
+    aligerar() {
+      if (nitidez <= 0.5) return;
+      nitidez -= 0.25;
+      medir();
+    },
+    simular(dt: number, tiempo: number, fuerza: number, raton: [number, number], soplo: [number, number]) {
+      if (!campos) return;
+      const { aire, presion, calor, divergencia } = campos;
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(vacio);
+      const paso: [number, number] = [1 / aire.leer.ancho, 1 / aire.leer.alto];
+      correr(pasos.aire, aire.escribir, { aire: aire.leer, calor: calor.leer }, { paso, dt, tiempo, raton, soplo });
+      girar(aire);
+      correr(pasos.divergencia, divergencia, { aire: aire.leer }, { paso });
+      for (let i = 0; i < vueltas; i++) {
+        correr(pasos.presion, presion.escribir, { presion: presion.leer, divergencia }, { paso });
+        girar(presion);
+      }
+      correr(pasos.corregir, aire.escribir, { presion: presion.leer, aire: aire.leer }, { paso });
+      girar(aire);
+      correr(pasos.calor, calor.escribir, { aire: aire.leer, calor: calor.leer }, { dt, tiempo, fuerza, altura });
+      girar(calor);
+
+      for (const c of chispas) {
+        c.vida -= dt / c.dura;
+        if (c.vida <= 0) {
+          // Nacen a ratos, no todas a la vez.
+          if (Math.random() > dt * 0.55 * fuerza) continue;
+          Object.assign(c, {
+            x: Math.random(),
+            y: 0.05 + Math.random() * altura * 0.5,
+            vx: 0,
+            vy: 0.16 + Math.random() * 0.24,
+            vida: 1,
+            dura: 1.6 + Math.random() * 2.6,
+            talla: 3 + Math.random() ** 3 * 6,
+            fase: Math.random() * 40,
+          });
+        }
+        const giro = Math.sin(c.y * 13 + c.fase + tiempo * 1.7) + Math.sin(c.y * 31 + c.fase * 2 - tiempo * 2.9) * 0.6;
+        c.vx += (giro * 0.055 - c.vx) * dt * 4;
+        c.x += (c.vx * dt) / proporcion;
+        c.y += c.vy * dt;
+      }
+    },
+    pintar(tiempo: number, fuerza: number) {
+      if (!campos) return;
+      const { leer } = campos.calor;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, leer.textura);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(vacio);
+      correr(pasos.pintar, null, { calor: leer }, { tiempo, fuerza });
+
+      chispas.forEach((c, i) => {
+        const titila = 0.75 + 0.25 * Math.sin(tiempo * 9 + c.fase);
+        const brillo = Math.max(0, Math.min(1, c.vida * 1.6)) * Math.min(1, (1 - c.vida) * 9) * titila;
+        datos.set([c.x, c.y, c.talla * 2, brillo], i * 4);
+      });
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(pasos.chispas.programa);
+      gl.bindVertexArray(conChispas);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, datos);
+      gl.uniform1f(pasos.chispas.u("escala"), nitidez);
+      gl.drawArrays(gl.POINTS, 0, CHISPAS);
+    },
+  };
+}
