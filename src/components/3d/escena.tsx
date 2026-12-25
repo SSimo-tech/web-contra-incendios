@@ -230,7 +230,7 @@ function ActoAviso() {
     // El móvil se adelanta y vibra un momento cuando llega el aviso.
     const p = tramo(guion.avisa - 0.45, guion.avisa, suave.s);
     const vibra = Math.sin(Math.PI * tramo(guion.avisa - 0.1, guion.avisa + 0.25, suave.s));
-    movil.current.position.set(lerp(1.6, 0.78, p), lerp(-2.6, ancha ? -0.1 : 0.3, p), 0.9);
+    movil.current.position.set(lerp(1.6, 0.78, p), lerp(-2.6, ancha ? -0.1 : 0.5, p), 0.9);
     movil.current.rotation.set(0, -0.12, lerp(-0.6, -0.08, p) + Math.sin(clock.elapsedTime * 45) * 0.012 * vibra);
   });
   return (
@@ -238,7 +238,7 @@ function ActoAviso() {
       <group position={[-0.5, 0.25, -0.3]} rotation={[0, 0.3, 0]}>
         <Central />
       </group>
-      <group ref={movil}>
+      <group ref={movil} scale={ancha ? 1 : 0.8}>
         <Movil />
       </group>
     </Acto>

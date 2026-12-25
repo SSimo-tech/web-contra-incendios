@@ -31,9 +31,10 @@ function Lista({ datos }: { datos: string[][] }) {
   return (
     <ul className="grid gap-x-14 gap-y-4 sm:grid-cols-2 sm:gap-y-9">
       {datos.map(([titulo, texto]) => (
-        <li key={titulo}>
+        // Los últimos dejan sitio a los botones flotantes en el móvil.
+        <li key={titulo} className="max-sm:nth-[n+3]:pr-14">
           <h3 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl">{titulo}</h3>
-          <p className="mt-1 max-w-[27rem] max-sm:pr-14 text-pretty leading-snug sm:mt-2 sm:text-lg">{texto}</p>
+          <p className="mt-1 max-w-[27rem] text-pretty leading-snug sm:mt-2 sm:text-lg">{texto}</p>
         </li>
       ))}
     </ul>
@@ -41,7 +42,7 @@ function Lista({ datos }: { datos: string[][] }) {
 }
 
 const panel =
-  "flex flex-col justify-center gap-7 px-5 pt-20 pb-14 sm:gap-[7vh] sm:pt-24 sm:px-10 quema:absolute quema:inset-0";
+  "flex flex-col justify-center gap-7 px-5 pt-20 pb-14 max-sm:[@media(max-height:700px)]:gap-4 max-sm:[@media(max-height:700px)]:pb-4 sm:gap-[7vh] sm:pt-24 sm:px-10 quema:absolute quema:inset-0";
 const rotulo = "rotulo max-w-[8.6em] text-[min(9.4vw,2.7rem)] lg:text-[clamp(2.9rem,min(6.6vw,11vh),7.5rem)]";
 
 function Cabecera({ titulo, hora, nota, reloj }: {

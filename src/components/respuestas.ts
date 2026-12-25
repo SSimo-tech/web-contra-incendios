@@ -78,7 +78,7 @@ const cortesia: [RegExp, Respuesta][] = [
 
 export function responder(pregunta: string): Respuesta {
   const p = pregunta.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (/\b112\b|bomberos|emergencia|socorro|(hay|tengo|veo) (un |una |mucho )?(fuego|incendio|llamas|humo)|se (esta )?quema|ardiendo|quemando/.test(p)) return emergencia;
+  if (/\b112\b|bomberos|emergencia|socorro|(hay|tengo|veo) (un |una |mucho )?(fuego|incendio|llamas)|(?<!si )(hay|sale|veo) (mucho )?humo|se (esta )?quema|ardiendo|quemando/.test(p)) return emergencia;
 
   let mejor: Tema | undefined;
   let puntos = 0;

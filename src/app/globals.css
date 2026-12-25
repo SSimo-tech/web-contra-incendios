@@ -179,10 +179,10 @@ html[data-tono="alarma"] .cabecera {
   border-radius: 50%;
   background: var(--color-senal);
 }
-/* En móviles bajos los botones van en fila, para no tapar la portada. */
+/* En móviles bajos taparían la llamada a la acción de la portada: salen al bajar. */
 @media (max-width: 639px) and (max-height: 700px) {
-  .flotantes {
-    flex-direction: row;
+  html[data-tono="fuego"] .flotantes {
+    display: none;
   }
 }
 
