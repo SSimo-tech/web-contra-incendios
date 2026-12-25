@@ -1,4 +1,6 @@
-// Fuego de la portada. Es una simulación de fluidos: el calor nace abajo, sube porque pesa
+import { SUELO } from "./empresa-dibujada";
+
+// Fuego de la portada y, con EDIFICIO, el de la empresa que arde detrás del reloj. Es una simulación de fluidos: el calor nace abajo, sube porque pesa
 // menos, arrastra el aire y se enrosca. La presión impide que el aire se comprima, y de ahí
 // salen las lenguas, los remolinos y las llamas que se sueltan.
 
@@ -99,7 +101,10 @@ void main() {
 const CALOR = `${COMUN}
 ${DESCARGA}
 uniform sampler2D aire, calor;
-uniform float fuerza, altura, humo;
+uniform float fuerza, altura, humo, fase;
+#ifdef EDIFICIO
+uniform sampler2D focos;
+#endif
 void main() {
   vec2 p = vec2(uv.x * proporcion, uv.y);
   // Tiro: una corriente que siempre sube y ondea. Estira las llamas en vertical.
@@ -116,11 +121,21 @@ void main() {
   float foco = smoothstep(0.3, 0.66, nubes(vec2(x * 3.6 + tiempo * 0.1, tiempo * 0.55)));
   float grano = 0.55 + 0.75 * nubes(vec2(x * 17.0, tiempo * 2.3));
   float base = smoothstep(0.05, 0.0, uv.y - 0.03 * foco) * (0.42 + 0.85 * foco) * grano * fuerza;
+#ifdef EDIFICIO
+  // El fuego sale de los huecos de la nave, cada uno a su hora.
+  vec2 m = texture(focos, uv).xy;
+  float prende = smoothstep(m.y, m.y + 0.12, fase * 1.08 + 0.05);
+  float viva = smoothstep(0.25, 0.62, nubes(vec2(x * 7.0, uv.y * 9.0 - tiempo * 0.9)));
+  base = m.x * prende * (0.4 + 0.75 * viva) * grano * fuerza;
+#endif
   // Donde ya ha pasado la descarga no hay fuego: el calor se convierte en vapor.
   float muerto = smoothstep(0.0, 0.05, frente() - uv.x + (nubes(vec2(x * 5.0, tiempo * 0.9)) - 0.5) * 0.1);
   float vapor = materia.y * exp(-dt * 0.8) - dt * 0.05;
   vapor += dt * muerto * t * 6.0;
   t = max(0.0, t - dt * 7.0 * muerto);
+#ifdef EDIFICIO
+  vapor += dt * t * 1.5;
+#endif
   vec2 e = (p - vec2(frente() * proporcion, 0.06)) * vec2(1.0, 1.5);
   vapor += dt * chorro * 16.0 * exp(-dot(e, e) / 0.008);
   // El suelo apagado sigue humeando.
@@ -130,7 +145,10 @@ void main() {
 
 const PINTAR = `${COMUN}
 uniform sampler2D calor;
-uniform float fuerza;
+uniform float fuerza, fase;
+#ifdef EDIFICIO
+uniform sampler2D dibujo, focos;
+#endif
 vec3 cuerpoNegro(float t) {
   vec3 c = mix(vec3(0.0), vec3(0.42, 0.035, 0.0), smoothstep(0.0, 0.16, t));
   c = mix(c, vec3(0.93, 0.2, 0.012), smoothstep(0.1, 0.34, t));
@@ -162,19 +180,54 @@ void main() {
   float hebras = nubes(p * vec2(44.0, 12.0) + temblor * 2.5 - vec2(0, tiempo * 5.8));
   t *= 0.62 + 0.76 * hebras;
 
+  float alfa_fija = 0.0;
   // Abajo se enfría hasta brasa roja en vez de volverse gris.
   float suelo = smoothstep(-0.005, 0.1, uv.y + (nubes(vec2(p.x * 5.0, tiempo * 0.3)) - 0.5) * 0.05);
+#ifdef EDIFICIO
+  suelo = 1.0;
+#endif
   t *= mix(0.3, 1.0, suelo);
 
   vec3 color = cuerpoNegro(t);
   // El aire de alrededor se ilumina.
   color += vec3(1.0, 0.3, 0.05) * (halo(3.0, 0.02) * 0.1 + halo(5.0, 0.06) * 0.2);
+#ifndef EDIFICIO
   color += vec3(0.85, 0.16, 0.03) * exp(-uv.y * 4.2) * 0.17 * fuerza;
+#else
+  // La luz del incendio ilumina la nave, el humo y el suelo mojado.
+  const float piso = ${SUELO};
+  bool charco = uv.y < piso;
+  float onda = (nubes(vec2(p.x * 9.0, uv.y * 90.0 - tiempo * 0.6)) - 0.5) * 0.02;
+  vec2 mira = charco ? vec2(uv.x + onda / proporcion, piso + (piso - uv.y) * 2.1) : uv;
+  float luz6 = textureLod(calor, mira, 6.0).x, luz5 = textureLod(calor, mira, 5.0).x, luz4 = textureLod(calor, mira, 4.0).x;
+  float brillo = luz6 * 1.5 + luz5 * 0.8 + luz4 * 0.5;
+  vec4 obra = texture(dibujo, mira);
+  vec2 hueco = texture(focos, mira).xy;
+  float ardiendo = smoothstep(hueco.y, hueco.y + 0.12, fase * 1.08 + 0.05) * hueco.x;
+  // Hollín encima de cada hueco quemado.
+  vec2 debajo = texture(focos, mira - vec2(0.0, 0.035)).xy;
+  float hollin = debajo.x * smoothstep(debajo.y, debajo.y + 0.3, fase * 1.1) * (0.6 + 0.5 * nubes(p * 30.0));
+  vec3 cielo = mix(vec3(0.09, 0.098, 0.106), vec3(0.06, 0.066, 0.075), smoothstep(0.1, 0.6, uv.y)) + vec3(0.5, 0.13, 0.03) * luz6 * 0.6;
+  vec3 pared = obra.rgb * (vec3(0.17, 0.2, 0.245) + vec3(1.0, 0.4, 0.11) * brillo * 1.7) * (1.0 - 0.75 * clamp(hollin, 0.0, 1.0));
+  vec3 fondo = mix(cielo, pared, obra.a);
+  fondo = mix(fondo, vec3(0.95, 0.36, 0.05) * (0.55 + 0.6 * nubes(p * 24.0 - vec2(0, tiempo * 2.0))), ardiendo * 0.8);
+  if (charco) {
+    vec3 reflejo = cuerpoNegro(textureLod(calor, mira, 1.5).x * 0.9);
+    float hondo = (piso - uv.y) / piso;
+    fondo = vec3(0.05, 0.053, 0.058) + (fondo + reflejo) * mix(0.42, 0.12, hondo) + vec3(0.6, 0.18, 0.03) * luz5 * 0.25;
+    color *= 0.0;
+  }
+  float delante = clamp(max(color.r, color.g) * 1.35, 0.0, 1.0);
+  color = fondo * (1.0 - delante) + color;
+#endif
   // Se funde con el suelo, para que no haya un corte al bajar.
   color *= suelo;
+#ifdef EDIFICIO
+  alfa_fija = 1.0;
+#endif
   color += (azar(gl_FragCoord.xy + fract(tiempo) * 91.0) - 0.5) / 160.0;
   color = max(color, 0.0);
-  float alfa = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
+  float alfa = max(alfa_fija, clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0));
 
   salida = vec4(min(color, 1.0), alfa);
   if (textureLod(calor, uv, 5.0).y < 0.003) return;
@@ -222,10 +275,14 @@ type Estado = {
   apaga: number;
   chorro: number;
   humo: number;
+  /** Solo en la empresa: cuánto se ha extendido el incendio. */
+  fase?: number;
 };
 type Doble = { leer: Campo; escribir: Campo };
 
-export function crearHoguera(lienzo: HTMLCanvasElement) {
+type Edificio = (ancho: number, alto: number) => { dibujo: HTMLCanvasElement; focos: HTMLCanvasElement };
+
+export function crearHoguera(lienzo: HTMLCanvasElement, edificio?: Edificio) {
   const gl = lienzo.getContext("webgl2", { antialias: false, depth: false });
   if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) return null;
 
@@ -233,7 +290,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
     const programa = gl.createProgram();
     for (const [tipo, codigo] of [[gl.VERTEX_SHADER, vertice], [gl.FRAGMENT_SHADER, fragmento]] as const) {
       const sombreador = gl.createShader(tipo)!;
-      gl.shaderSource(sombreador, codigo);
+      gl.shaderSource(sombreador, edificio ? codigo.replace("300 es\n", "300 es\n#define EDIFICIO\n") : codigo);
       gl.compileShader(sombreador);
       gl.attachShader(programa, sombreador);
     }
@@ -281,6 +338,16 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
   });
 
   let campos: { aire: Doble; presion: Doble; calor: Doble; divergencia: Campo } | null = null;
+  const subir = (textura: WebGLTexture, imagen: HTMLCanvasElement) => {
+    gl.bindTexture(gl.TEXTURE_2D, textura);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imagen);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  };
+  const obra = edificio && { dibujo: { textura: gl.createTexture() }, focos: { textura: gl.createTexture() } };
   let proporcion = 1;
   let vueltas = 18;
   let nitidez = 1;
@@ -315,7 +382,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
   const correr = (
     paso: (typeof pasos)["aire"],
     destino: Campo | null,
-    texturas: Record<string, Campo>,
+    texturas: Record<string, Pick<Campo, "textura">>,
     numeros: Record<string, number | [number, number]> = {},
   ) => {
     gl.useProgram(paso.programa);
@@ -346,6 +413,12 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       const n = estrecha ? 224 : 208;
       vueltas = estrecha ? 14 : 20;
       altura = estrecha ? 0.09 : 0.11;
+      if (edificio && obra) {
+        altura = 0.6;
+        const capas = edificio(lienzo.clientWidth, lienzo.clientHeight);
+        subir(obra.dibujo.textura, capas.dibujo);
+        subir(obra.focos.textura, capas.focos);
+      }
       const ancho = Math.max(32, Math.round(n * proporcion));
       campos = {
         aire: doble(ancho, n),
@@ -362,7 +435,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
     },
     simular(dt: number, tiempo: number, estado: Estado) {
       if (!campos) return;
-      const { fuerza, raton, soplo, apaga, chorro, humo } = estado;
+      const { fuerza, raton, soplo, apaga, chorro, humo, fase = 1 } = estado;
       const { aire, presion, calor, divergencia } = campos;
       gl.disable(gl.BLEND);
       gl.bindVertexArray(vacio);
@@ -376,14 +449,14 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       }
       correr(pasos.corregir, aire.escribir, { presion: presion.leer, aire: aire.leer }, { paso });
       girar(aire);
-      correr(pasos.calor, calor.escribir, { aire: aire.leer, calor: calor.leer }, { dt, tiempo, fuerza, altura, apaga, chorro, humo });
+      correr(pasos.calor, calor.escribir, { aire: aire.leer, calor: calor.leer, ...(obra && { focos: obra.focos }) }, { dt, tiempo, fuerza, altura, apaga, chorro, humo, fase });
       girar(calor);
 
       for (const c of chispas) {
         c.vida -= dt / c.dura;
         if (c.vida <= 0) {
           // Nacen a ratos, no todas a la vez.
-          if (Math.random() > dt * 0.4 * fuerza * (1 - apaga)) continue;
+          if (Math.random() > dt * 0.4 * fuerza * (edificio ? fase * 1.5 : 1 - apaga)) continue;
           Object.assign(c, {
             x: Math.random(),
             y: 0.06 + Math.random() * altura,
@@ -401,7 +474,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
         c.y += c.vy * dt;
       }
     },
-    pintar(tiempo: number, fuerza: number) {
+    pintar(tiempo: number, fuerza: number, fase = 1) {
       if (!campos) return;
       const { leer } = campos.calor;
       gl.activeTexture(gl.TEXTURE0);
@@ -409,7 +482,7 @@ export function crearHoguera(lienzo: HTMLCanvasElement) {
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.disable(gl.BLEND);
       gl.bindVertexArray(vacio);
-      correr(pasos.pintar, null, { calor: leer }, { tiempo, fuerza });
+      correr(pasos.pintar, null, { calor: leer, ...obra }, { tiempo, fuerza, fase });
 
       chispas.forEach((c, i) => {
         const titila = 0.75 + 0.25 * Math.sin(tiempo * 9 + c.fase);
