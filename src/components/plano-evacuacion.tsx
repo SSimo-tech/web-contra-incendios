@@ -1,4 +1,11 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useRef, useState, type ReactNode } from "react";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 // Símbolos de 24x24, compartidos por el plano y la leyenda.
 const simbolos = {
@@ -60,22 +67,41 @@ const rutas = [
   "M430 420V280H586",
 ];
 
-const leyenda: [Simbolo, string][] = [
-  ["extintor", "Extintor"],
-  ["manguera", "Manguera"],
-  ["detector", "Detector de humo"],
-  ["pulsador", "Pulsador de alarma"],
-  ["salida", "Salida"],
+const leyenda: [Simbolo, string, string][] = [
+  ["detector", "Detectores", "Uno en cada zona donde pueda empezar el humo."],
+  ["pulsador", "Pulsadores", "De camino a las salidas, a la vista de todos."],
+  ["extintor", "Extintores", "A mano, para apagar un fuego que acaba de empezar."],
+  ["manguera", "Mangueras", "Para llegar a donde un extintor se queda corto."],
+  ["salida", "Salidas", "El recorrido hasta la calle, despejado y señalizado."],
 ];
 
 export function PlanoEvacuacion() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [elegido, setElegido] = useState<Simbolo | null>(null);
+  const apagado = (tipo: Simbolo) => (elegido && elegido !== tipo ? 0.12 : 1);
+
+  // Las rutas de salida se dibujan al llegar al plano.
+  useGSAP(
+    () => {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from("[data-ruta]", {
+          strokeDashoffset: 1,
+          ease: "none",
+          scrollTrigger: { trigger: ref.current, start: "top 75%", end: "top 40%", scrub: 0.4 },
+        });
+      });
+    },
+    { scope: ref },
+  );
+
   return (
-    <figure className="flex flex-col justify-center gap-7 bg-plano px-5 py-10 text-tinta sm:px-10 lg:px-12">
-      <svg
+    <div ref={ref} className="grid items-center gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-20">
+      <figure>
+        <svg
         viewBox="0 30 600 500"
         role="img"
         aria-label="Plano de ejemplo de un negocio con extintores, manguera, detectores, pulsadores y rutas hacia dos salidas"
-        className="mx-auto w-full max-w-[42rem]"
+        className="w-full"
       >
         <rect x="40" y="40" width="520" height="480" fill="#fff" />
 
@@ -106,13 +132,13 @@ export function PlanoEvacuacion() {
         />
 
         {/* Rutas de evacuación */}
-        <g fill="none" className="stroke-salida" strokeWidth="6" strokeLinejoin="round">
+        <g fill="none" className="stroke-salida transition-opacity duration-300" strokeWidth="6" strokeLinejoin="round" opacity={apagado("salida")}>
           {rutas.map((d) => (
-            <path key={d} d={d} pathLength={1} className="ruta" />
+            <path key={d} d={d} pathLength={1} strokeDasharray="1" data-ruta />
           ))}
         </g>
-        <path d="M20 266L0 280L20 294ZM580 266L600 280L580 294Z" className="fill-salida" />
-        <g className="fill-salida">
+        <g className="fill-salida transition-opacity duration-300" opacity={apagado("salida")}>
+        <path d="M20 266L0 280L20 294ZM580 266L600 280L580 294Z" />
           <circle cx="130" cy="150" r="7" />
           <circle cx="170" cy="420" r="7" />
           <circle cx="310" cy="150" r="7" />
@@ -121,25 +147,34 @@ export function PlanoEvacuacion() {
         </g>
 
         {equipos.map(([tipo, x, y]) => (
-          <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y})`} className="transition-opacity duration-300" opacity={apagado(tipo)}>
             {simbolos[tipo]}
           </g>
         ))}
       </svg>
+        <figcaption className="mt-4 text-carbon/75">Plano de ejemplo. El tuyo dependerá de tu espacio y su uso.</figcaption>
+      </figure>
 
-      <figcaption className="mx-auto w-full max-w-[42rem]">
-        <p className="font-bold">Así se ve un negocio preparado</p>
-        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-          {leyenda.map(([tipo, nombre]) => (
-            <li key={tipo} className="flex items-center gap-2">
-              <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden="true">
+      <ul className="border-t-2 border-carbon">
+        {leyenda.map(([tipo, nombre, texto]) => (
+          <li key={tipo} className="border-b border-carbon/30">
+            <button
+              type="button"
+              aria-pressed={elegido === tipo}
+              onClick={() => setElegido(elegido === tipo ? null : tipo)}
+              className="grid w-full cursor-pointer grid-cols-[2.5rem_1fr] items-center gap-x-5 py-4 text-left transition-colors hover:bg-plano focus-visible:outline-3 focus-visible:outline-carbon aria-pressed:bg-carbon aria-pressed:text-white"
+            >
+              <svg viewBox="0 0 24 24" className="ml-1 size-9" aria-hidden="true">
                 {simbolos[tipo]}
               </svg>
-              <span className="pt-0.5">{nombre}</span>
-            </li>
-          ))}
-        </ul>
-      </figcaption>
-    </figure>
+              <span>
+                <span className="block text-2xl font-bold tracking-tight">{nombre}</span>
+                <span className="mt-0.5 block text-pretty pr-3 leading-snug">{texto}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

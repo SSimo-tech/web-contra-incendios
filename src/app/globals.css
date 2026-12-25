@@ -8,39 +8,69 @@
   --color-plano: #f4f6f5;
   --color-fuego: #f26a21;
   --color-carbon: #17191b;
-  --font-sans: var(--font-overpass);
+  --color-chapa: #c8cecd;
+  --font-sans: var(--font-archivo);
+}
+
+/* La historia con scroll solo se monta si hay JavaScript y no se pide menos movimiento.
+   Si no, los mismos contenidos se leen como una lista con imágenes. */
+@custom-variant historia {
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    @slot;
+  }
 }
 
 :root {
   color-scheme: light;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
 body {
-  background: #17191b;
+  background: var(--color-chapa);
+  color: var(--color-carbon);
+  font-family: var(--font-archivo), Arial, sans-serif;
+}
+
+@utility rotulo {
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* Cabecera: cambia con la sección que tiene debajo. */
+.cabecera {
+  --barra: var(--color-chapa);
+  --letra: var(--color-carbon);
+  --boton: var(--color-senal);
+  --boton-letra: #fff;
+  background: var(--barra);
+  color: var(--letra);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+html[data-tono="blanco"] .cabecera {
+  --barra: #fff;
+}
+html[data-tono="rojo"] .cabecera,
+html[data-tono="alarma"] .cabecera {
+  --barra: var(--color-senal);
+  --letra: #fff;
+  --boton: #fff;
+  --boton-letra: var(--color-senal-oscuro);
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  html:not([data-tono]) .cabecera,
+  html[data-tono="calma"] .cabecera,
+  html[data-tono="alarma"] .cabecera {
+    background: transparent;
+  }
+}
+
+.paso {
+  transition: color 0.25s;
+}
+[data-tono="alarma"] .paso {
   color: #fff;
-  font-family: var(--font-overpass), Arial, sans-serif;
-}
-
-/* Las rutas de evacuación se dibujan una vez, al cargar. */
-.ruta {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ruta {
-    animation: trazar 1.4s 0.3s cubic-bezier(0.4, 0, 0.2, 1) backwards;
-  }
-}
-
-@keyframes trazar {
-  from {
-    stroke-dashoffset: 1;
-  }
 }

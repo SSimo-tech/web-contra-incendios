@@ -20,7 +20,7 @@ export function Estudio() {
         shadow-normalBias={0.03}
       />
       <Environment resolution={256} frames={1}>
-        <color attach="background" args={["#4a3a3a"]} />
+        <color attach="background" args={["#454a4b"]} />
         <Lightformer form="rect" intensity={3.2} position={[-5, 2, 3]} rotation={[0, Math.PI / 2, 0]} scale={[3, 8, 1]} />
         <Lightformer form="rect" intensity={3} position={[5, 1, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[1.2, 8, 1]} />
         <Lightformer form="rect" intensity={2.5} position={[0, 6, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[7, 5, 1]} />

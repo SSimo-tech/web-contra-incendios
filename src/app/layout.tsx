@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Overpass } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { empresa } from "@/config/empresa";
 import "./globals.css";
 
-const overpass = Overpass({
-  variable: "--font-overpass",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${overpass.variable} h-full antialiased`}>
+    <html lang="es" className={`${archivo.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

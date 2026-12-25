@@ -1,13 +1,15 @@
+import { Cabecera } from "@/components/cabecera";
 import { Contacto, Pie } from "@/components/contacto";
-import { Hero3D } from "@/components/hero-3d";
-import { Servicios } from "@/components/servicios";
+import { Historia } from "@/components/historia";
+import { Plano } from "@/components/plano";
 
 export default function Home() {
   return (
     <>
+      <Cabecera />
       <main className="flex flex-1 flex-col">
-        <Hero3D />
-        <Servicios />
+        <Historia />
+        <Plano />
         <Contacto />
       </main>
       <Pie />

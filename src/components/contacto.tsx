@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { empresa } from "@/config/empresa";
-import { Marca } from "./cabecera";
+import { Marca } from "./marca";
 import { FormularioPresupuesto } from "./formulario-presupuesto";
 
 const pasos = [
@@ -11,21 +11,21 @@ const pasos = [
 
 export function Contacto() {
   return (
-    <section id="presupuesto" className="bg-carbon text-white">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-10 lg:grid-cols-[1fr_30rem] lg:gap-20 lg:py-24">
+    <section id="presupuesto" data-tono="rojo" className="scroll-mt-0 bg-senal text-white">
+      <div className="grid gap-12 px-5 pt-28 pb-16 sm:px-10 lg:grid-cols-[1fr_30rem] lg:gap-20 lg:pt-32 lg:pb-24">
         <div>
-          <h2 className="max-w-[16ch] text-balance text-[clamp(2rem,3.6vw,3.1rem)] font-extrabold leading-[1.06] tracking-[-0.025em]">
-            Pide presupuesto para tu negocio
+          <h2 className="rotulo max-w-[7em] text-[clamp(2.9rem,6.6vw,7.5rem)]">
+            Cuéntanos qué proteger
           </h2>
           <ol className="mt-10 grid max-w-[34rem] gap-7">
             {pasos.map(([titulo, texto], i) => (
               <li key={titulo} className="grid grid-cols-[3rem_1fr] gap-5">
-                <span aria-hidden="true" className="flex size-12 items-center justify-center bg-senal pt-0.5 text-xl font-extrabold">
+                <span aria-hidden="true" className="flex size-12 items-center justify-center bg-white text-xl text-senal-oscuro font-extrabold">
                   {i + 1}
                 </span>
                 <div>
                   <h3 className="text-xl font-bold">{titulo}</h3>
-                  <p className="mt-1 leading-relaxed text-white/85">{texto}</p>
+                  <p className="mt-1 leading-relaxed text-white">{texto}</p>
                 </div>
               </li>
             ))}
@@ -39,8 +39,8 @@ export function Contacto() {
 
 export function Pie() {
   return (
-    <footer className="bg-senal text-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-8 sm:px-10">
+    <footer className="bg-carbon text-white">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-8 sm:px-10">
         <Marca />
         <p>Instalación y mantenimiento de equipos contra incendios</p>
         <nav aria-label="Información legal" className="flex flex-wrap gap-x-6">

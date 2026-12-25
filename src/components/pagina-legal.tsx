@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { empresa } from "@/config/empresa";
-import { Marca } from "./cabecera";
+import { Marca } from "./marca";
 import { Pie } from "./contacto";
 
 type Dato = "titular" | "nif" | "domicilio" | "email";

@@ -39,7 +39,7 @@ export function FormularioPresupuesto() {
       className="self-start bg-white p-6 text-carbon sm:p-10"
     >
       <h2 className="text-balance text-2xl font-extrabold leading-tight tracking-[-0.015em]">
-        Cuéntanos qué necesitas
+        Pide tu presupuesto
       </h2>
 
       <div className="mt-5 grid gap-4">
