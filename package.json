@@ -10,8 +10,11 @@
     "publicar": "node scripts/publicar.mjs"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
